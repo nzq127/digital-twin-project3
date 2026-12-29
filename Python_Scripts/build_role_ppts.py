@@ -1,0 +1,234 @@
+"""角色演示 PPT 生成：总览 + G1-G5 共 6 份（python-pptx）
+内容取自项目真实数据（layout/schedule/calc/verify/crosslang）与生成 demo；
+DXF 经 ezdxf matplotlib 后端渲染为 PNG 嵌入幻灯片。
+"""
+import json
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import ezdxf
+from ezdxf.addons.drawing import RenderContext, Frontend
+from ezdxf.addons.drawing.matplotlib import MatplotlibBackend
+from pptx import Presentation
+from pptx.util import Inches, Pt
+
+BASE = Path(__file__).resolve().parent.parent
+OUT = BASE / "PPT"
+IMG = BASE / "Output_Data" / "ppt_imgs"
+OUT.mkdir(exist_ok=True)
+IMG.mkdir(exist_ok=True)
+
+LAYOUT = json.load(open(BASE / "Output_Data" / "layout.json", encoding="utf-8"))
+SCHED = json.load(open(BASE / "Output_Data" / "schedule_result.json", encoding="utf-8"))
+CALC = json.load(open(BASE / "Output_Data" / "gearbox_calc_default.json", encoding="utf-8"))
+FAST = json.load(open(BASE / "Output_Data" / "fasteners.json", encoding="utf-8"))
+VERIFY = json.load(open(BASE / "Output_Data" / "verify_report.json", encoding="utf-8"))
+CROSS = json.load(open(BASE / "Output_Data" / "crosslang_report.json", encoding="utf-8"))
+
+
+def dxf_to_png(dxf, name):
+    png = IMG / (name + ".png")
+    if png.exists():
+        return png
+    doc = ezdxf.readfile(dxf)
+    fig = plt.figure(figsize=(11, 7.5))
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_axis_off()
+    Frontend(RenderContext(doc), MatplotlibBackend(ax)).draw_layout(doc.modelspace())
+    fig.savefig(png, dpi=140)
+    plt.close(fig)
+    return png
+
+
+def add_slide(prs, title, bullets=None, img=None, cap=None):
+    slide = prs.slides.add_slide(prs.slide_layouts[1])
+    slide.shapes.title.text = title
+    if bullets:
+        tf = slide.placeholders[1].text_frame
+        tf.word_wrap = True
+        for i, b in enumerate(bullets):
+            p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+            p.text = b
+            p.font.size = Pt(14)
+    if img:
+        slide.shapes.add_picture(str(img), Inches(1.2), Inches(1.7), width=Inches(7.6))
+        if cap:
+            tb = slide.shapes.add_textbox(Inches(1.2), Inches(6.7), Inches(7.6), Inches(0.5))
+            tb.text_frame.text = cap
+            tb.text_frame.paragraphs[0].font.size = Pt(11)
+    return slide
+
+
+def add_cover(prs, title, subtitle):
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    tb = slide.shapes.add_textbox(Inches(0.8), Inches(2.4), Inches(8.4), Inches(1.6))
+    tb.text_frame.text = title
+    tb.text_frame.paragraphs[0].font.size = Pt(32)
+    tb.text_frame.paragraphs[0].font.bold = True
+    sb = slide.shapes.add_textbox(Inches(0.8), Inches(4.2), Inches(8.4), Inches(1.4))
+    sb.text_frame.text = subtitle
+    sb.text_frame.paragraphs[0].font.size = Pt(16)
+    return slide
+
+
+def build(name, title, subtitle, slides):
+    prs = Presentation()
+    add_cover(prs, title, subtitle)
+    for s in slides:
+        if s.get("img"):
+            from pathlib import Path as _P
+            add_slide(prs, s["t"], s.get("b"), img=dxf_to_png(BASE / "CAD_Models" / s["img"], _P(s["img"]).stem), cap=s.get("cap"))
+        else:
+            add_slide(prs, s["t"], s.get("b"))
+    path = OUT / name
+    prs.save(path)
+    print("%s (%d slides, %.0f KB)" % (name, len(prs.slides._sldIdLst), path.stat().st_size / 1024))
+    return path
+
+
+TEAM = "智能制造工程技术 · 大二 · 5 人组 · W14 项目三"
+
+# ---------- 总览 ----------
+build("P0_总览_主控制台.pptx", "项目三 · 数字孪生车间路径规划",
+      "整合项目一紧固件库 + 项目二齿轮箱参数化 · " + TEAM, [
+    {"t": "选题与闭环", "b": ["主干 C3 数字孪生车间 + A 减速器参数化 + F 标准件库",
+        "闭环：MES 订单→齿轮箱参数化→A* 排产→车间执行→MQTT 遥测→仪表板呈现",
+        "制造锚点：订单→MES→车间看板；CAD 模型→实时数据→数字孪生仪表板"]},
+    {"t": "系统架构（四层管道）", "b": ["图纸层：CAD_Models（workshop/gearbox_asm/gearbox_3d/fastener_blocks + 17 张标准图）",
+        "提取层：Output_Data（workshop.csv / layout.json / quality_report.json）",
+        "决策层：A* 状态搜索（schedule_result.json，makespan %.0fh vs 基线 %.0fh）" % (SCHED["makespan"], SCHED["baselineMakespan"]),
+        "通信层：MQTT telemetry/cmd/order/temp + 多 broker 回退链",
+        "呈现层：主控制台 + 5 个分支 3D demo + 铭牌→CAD 弹层"]},
+    {"t": "主控制台 walkthrough", "b": ["页签：G1-G5 内嵌前置 + 概览/趋势/告警/A* 验证/团队分工",
+        "概览设备卡：温度/振动/状态 + CAD 图纸按钮弹工位标准图",
+        "底部六阶段管道条：订单→参数化→排产→执行→遥测→仪表板",
+        "会话仿真：启动/停止/重置 + 手动告警 + 重规划计数"]},
+    {"t": "关键指标", "b": ["A* makespan %.0fh / 基线 %.0fh / 优化 %.0f%% / 展开 %d 状态" % (SCHED["makespan"], SCHED["baselineMakespan"], SCHED["improvementPct"], SCHED["expandedStates"]),
+        "栅格 %d×%d、障碍 %d 单元、waypoints %d 个、闭合率 1.0" % (LAYOUT["grid"]["cols"], LAYOUT["grid"]["rows"], len(LAYOUT["blocked"]), len(LAYOUT["waypoints"])),
+        "设计规则 %d/%d 通过 · BOM %d 行 · 紧固件 %d 种×5 朝向" % (sum(1 for r in CALC["rules"] if r["passed"]), len(CALC["rules"]), len(CALC["bom"]), len(FAST["kinds"])),
+        "跨语言一致性测试（Python vs JS）：%s" % ("全 PASS" if CROSS["allOk"] else "有差异")]},
+    {"t": "demo 矩阵", "b": ["3d.html 车间工艺流程 3D · gearbox.html 齿轮箱交互",
+        "g2.html 数据管道体素 · g3.html A* 排产+故障注入 · g4.html MQTT 粒子拓扑 · g5.html 六阶段全链路",
+        "每个 demo 铭牌可点→该工位标准 CAD 图（2D/3D + DXF 下载）",
+        "导览流程 tour.js：分步中文解说 + 自动播放 + 术语速查"]},
+    {"t": "团队分工", "b": ["G1 图纸与几何：DXF + 标准图库 + 几何校验",
+        "G2 数据与网格：DXF→CSV→layout + 体素透视", "G3 排查决策与算法：A* + 故障注入",
+        "G4 通信与主题：MQTT + 回退链", "G5 集成与呈现：控制台 + 部署 + 文档"]},
+    {"t": "验收与提交", "b": ["在线：GitHub Pages（nzq127/digital-twin-project3）",
+        "提交：Capstone_submission.zip + 双语报告 + WBS + 6 份角色 PPT",
+        "每人能讲清自己模块：导览卡 + 术语速查兜底"]},
+    {"t": "数字孪生等级", "b": ["L2 数字影子：CAD + 实时传感器叠加（超温变红）",
+        "L3 数字孪生：cmd 反向控制（重排指令下发）", "展望 L4：AI 预测性维护"]},
+])
+
+# ---------- G1 ----------
+build("P1_G1_图纸与几何.pptx", "G1 · 图纸与几何（CAD建模负责人）",
+      "车间/齿轮箱/紧固件 DXF + 标准工程图库 + 几何校验 · " + TEAM, [
+    {"t": "角色定位与职责", "b": ["H57 映射：CAD建模负责人",
+        "职责：AutoCAD/ezdxf 建模、几何校验、标准图库",
+        "唯一产出：workshop.dxf + gearbox_asm/3d + fastener_blocks + 标准图 + 校验记录"]},
+    {"t": "标准工程图库（11 条要求）", "b": ["图框+标题栏 GB/T 14689 · 比例单位 mm",
+        "图层/线型/线宽 GB/T 4457.4（粗实线轮廓、点划线中心线）",
+        "尺寸标注 GB/T 4458.4（实心箭头、⌀/R、公差 Ra）",
+        "第一角三视图 · 球标+明细栏 · 中文字体样式 · R2010 DXF"]},
+    {"t": "demo walkthrough：gearbox.html", "b": ["参数台可编辑（m/z/齿宽/孔径/键槽/功率/转速）→ 实时重算",
+        "爆炸视图滑杆 + 部件显隐（箱体/齿轮/轴/轴承/法兰）",
+        "参数化 DXF 下载：当前参数即时生成、AutoCAD 可打开"]},
+    {"t": "齿轮副加工图", "b": ["梯形齿廓 + da 尺寸 + 键槽局部放大 2:1", "参数表 m/z/d/da/df/α"]},
+    {"img": "hob_gear_part.dxf", "t": "图：滚齿机 · 齿轮副加工图", "cap": "1:2 · 45钢 · GB-P1"},
+    {"img": "asm_part.dxf", "t": "图：装配台 · 齿轮箱装配图", "cap": "球标 9 + 明细栏 + 标题栏 · GB-P5"},
+    {"img": "CAD_Models/presets/default/gearbox_3d.dxf".replace("CAD_Models/", ""), "t": "图：齿轮箱三维", "cap": "3DFACE 实体模型"},
+    {"t": "几何校验", "b": ["闭合轮廓率 1.0（闭合才可栅格化/刀路）",
+        "齿轮中心-轴中心偏差 0.000mm（INSERT 插入点=圆心）",
+        "设计规则 12/12 · verify allOk=%s" % VERIFY["allOk"]]},
+    {"t": "验收自述", "b": ["我能讲清：INSERT 块引用+坐标变换、五朝向块库、梯形齿画法",
+        "图纸可下载、AutoCAD 打开、图层合规"]},
+])
+
+# ---------- G2 ----------
+build("P2_G2_数据与网格.pptx", "G2 · 数据与网格（Python开发负责人）",
+      "DXF→CSV→layout 契约 + 体素栅格透视 · " + TEAM, [
+    {"t": "角色定位与职责", "b": ["H57 映射：Python开发负责人（数据）",
+        "职责：提取脚本与数据契约冻结",
+        "唯一产出：layout.json + workshop.csv + 齿轮箱 MES JSON + fasteners.json"]},
+    {"t": "四阶段数据管道", "b": ["① DXF 源：闭合轮廓 14 条",
+        "② CSV 提取：轮廓→结构化表格",
+        "③ 栅格化：%d×%d、cell=20mm、blocked %d 单元" % (LAYOUT["grid"]["cols"], LAYOUT["grid"]["rows"], len(LAYOUT["blocked"])),
+        "④ waypoints/journey：%d 打卡点 + 执行顺序" % len(LAYOUT["waypoints"])]},
+    {"img": "workshop.dxf", "t": "图：车间布局 DXF", "cap": "分区/障碍/waypoints 闭合轮廓"},
+    {"t": "demo walkthrough：g2.html", "b": ["体素栅格热力图：红=blocked、彩框=分区、青线=journey",
+        "左侧竖向四阶段步进器回放管道", "点击体素/地面查坐标与归属", "AGV 沿决策路径回放"]},
+    {"img": "raw_sheet.dxf", "t": "图：原料库 · 原料架布局", "cap": "棒料 rack + AGV 取料位 · GB-P11"},
+    {"t": "契约字段", "b": ["grid{cols,rows,cell,origin} · blocked[[c,r]]",
+        "zones[{name,rect}] · waypoints{name:[x,y]} · journey[name]",
+        "质检：closedRatio=1.0 · verify allOk=%s" % VERIFY["allOk"]]},
+    {"t": "验收自述", "b": ["我能讲清：栅格化规则、障碍分类（设备/货架/柱）、waypoint 配对",
+        "契约第 1 小时冻结，各岗不互等"]},
+])
+
+# ---------- G3 ----------
+build("P3_G3_排查决策与算法.pptx", "G3 · 排查决策与算法（Python开发负责人）",
+      "A* 状态搜索排产 + 故障注入重排 · " + TEAM, [
+    {"t": "角色定位与职责", "b": ["H57 映射：Python开发负责人（算法）",
+        "职责：A* 排产决策、优先级校验与优化",
+        "唯一产出：schedule_astar.py + schedule_result.json"]},
+    {"t": "A* 原理与结果", "b": ["节点=排产状态（已完成集+机床空闲+工序结束时刻）；转移=下一工序分配",
+        "g=当前 makespan；h=机床负载下界与装配链下界取大（可采纳）",
+        "makespan %.0fh vs 基线 %.0fh（-%.0f%%）· 展开 %d 状态" % (SCHED["makespan"], SCHED["baselineMakespan"], SCHED["improvementPct"], SCHED["expandedStates"])]},
+    {"t": "demo walkthrough：g3.html", "b": ["回放排产：机床站依次点亮 + AGV 走到当前工序",
+        "故障注入：选机床停机→JS 重跑 A*→重排对比",
+        "甘特联动 + 三栏对比（基线/A*/A*+故障）"]},
+    {"img": "cnc_3view.dxf", "t": "图：CNC 加工对象三视图", "cap": "阶梯轴+箱体 · GB-P2V"},
+    {"img": "qc_sheet.dxf", "t": "图：质检台 · 检验工序卡", "cap": "跳动/圆柱度/同轴度公差表 · GB-P3"},
+    {"t": "跨语言一致性", "b": ["Python gearbox_calc 与 JS gearcalc 同订单 diff：d/da/df/a/箱体/BOM/规则",
+        "结果：%s（修过银行家舍入偏差）" % ("全 PASS" if CROSS["allOk"] else "有差异")]},
+    {"t": "验收自述", "b": ["我能讲清：状态/转移/g/h 设计、为什么 h 可采纳、故障下仍最优",
+        "前置约束全满足（质检在加工后、合装在全检后）"]},
+])
+
+# ---------- G4 ----------
+build("P4_G4_通信与主题.pptx", "G4 · 通信与主题（Python开发负责人）",
+      "MQTT 主题体系 + 粒子拓扑监控 + 回退链 · " + TEAM, [
+    {"t": "角色定位与职责", "b": ["H57 映射：Python开发负责人（通信）",
+        "职责：MQTT 发布/订阅、主题体系、回退逻辑",
+        "唯一产出：publisher.py + subscriber.py + mqtt_topics.md"]},
+    {"t": "主题体系", "b": ["factory/gearbox/order：MES 订单下发",
+        "factory/workshop/telemetry：阶段/工序遥测",
+        "factory/gearbox/temp：轴承温度（>82°C 触发报警三动作）",
+        "factory/workshop/cmd：重排指令下发"]},
+    {"img": "mqtt_sheet.dxf", "t": "图：Broker 星形拓扑", "cap": "6 节点 + 主题标注 · GB-P9"},
+    {"t": "demo walkthrough：g4.html", "b": ["粒子流：青=遥测/红=温度/紫=指令/橙=订单",
+        "阈值在线编辑：改 70°C 即时触发仪表板节点变红",
+        "模拟 broker 断连→本地 simulation_log 回放，演示不中断"]},
+    {"t": "数字影子 L2", "b": ["超温→BEARING 图层变红 + 报警日志 + 定位 + 预案",
+        "坏数据容错：非 JSON 消息忽略不崩溃",
+        "L3：cmd 下发重排（主控制台告警联动）"]},
+    {"t": "回退链", "b": ["emqx → hivemq → 本地回放 依次尝试",
+        "公共 broker 不稳时演示零中断"]},
+    {"t": "验收自述", "b": ["我能讲清：publish/subscribe/connect/loop 分工、主题命名、回退触发条件"]},
+])
+
+# ---------- G5 ----------
+build("P5_G5_集成与呈现.pptx", "G5 · 集成与呈现（组长/架构师＋文档展示）",
+      "主控制台 + 六阶段全链路 3D + 部署与文档 · " + TEAM, [
+    {"t": "角色定位与职责", "b": ["H57 映射：组长/架构师 + 文档/展示负责人",
+        "职责：仓库管理、接口设计、集成测试、部署、README/PPT/视频",
+        "唯一产出：主控制台 + g5.html + 部署链接 + 提交包"]},
+    {"t": "六阶段全链路", "b": ["① 订单 MES JSON → ② 参数化齿轮箱 → ③ A* 排产",
+        "④ 执行（取料→上料→加工→合装→入库→充电）→ ⑤ 遥测 MQTT → ⑥ 仪表板 KPI",
+        "g5.html 传送带产线动画逐阶段点亮"]},
+    {"img": "dash_sheet.dxf", "t": "图：仪表板 KPI 面板布局", "cap": "KPI/甘特/日志/趋势四区 · GB-P10"},
+    {"t": "主控制台集成", "b": ["G1-G5 内嵌页签前置 + 概览设备卡 CAD 按钮",
+        "铭牌→工位标准 CAD 弹层全页接入（2D/3D + DXF 下载）",
+        "导览流程 tour.js 分步解说 + 术语速查"]},
+    {"t": "部署与提交", "b": ["GitHub Pages：nzq127/digital-twin-project3",
+        "Capstone_submission.zip + 双语报告 + WBS + 6 份角色 PPT",
+        "脚本独立运行 + 中文注释 + 目录模板 H57"]},
+    {"t": "集成测试", "b": ["四道防线：语法/类型/边界值/抽查 全绿",
+        "第五道：跨语言一致性 全 PASS",
+        "端到端 simulation_log：订单→journey→工序→告警→重排"]},
+    {"t": "验收自述", "b": ["我能讲清：接口契约、集成顺序、部署与回退、验收标准对照"]},
+])
+print("done: 6 PPT in", OUT)
