@@ -1,68 +1,156 @@
-/* G2 数据管道透视 demo：四阶段回放 + 栅格热力图 + 单元格归属查询 */
-const STAGES = [
-  ["1", "DXF 源", "阶段 1 · DXF 源（workshop.dxf）"],
-  ["2", "CSV 提取", "阶段 2 · CSV 提取（workshop.csv）"],
-  ["3", "栅格化", "阶段 3 · 栅格化（layout.json grid/blocked）"],
-  ["4", "waypoints/journey", "阶段 4 · waypoints 与 journey 契约"],
-];
-let L = null, Q = null, CSV = null, cur = "1";
+/* G2 数据管道 3D 透视 v2：体素栅格 + 四阶段图层 + 单元格归属 + AGV 回放 */
+const S = 0.02;
+let L = null, Q = null, CSV = null, running = false, speed = 1;
+let stage = 4, agv = null, pathPts = [], pathIdx = 0;
+const layers = { boxes: null, voxels: null, journey: null, wp: null };
 const $ = (id) => document.getElementById(id);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x14181e);
+const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 2000);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+const W = (x, y) => [(x - 0) * S, (y - 0) * S]; // 原点偏移在 build 时统一减
 
-function parseCsv(text) {
-  return text.trim().split(/\r?\n/).map((line) => line.split(","));
+function init() {
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  $("cv").appendChild(renderer.domElement);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+  const d = new THREE.DirectionalLight(0xffffff, 0.8);
+  d.position.set(30, 60, 40);
+  scene.add(d);
+  scene.add(new THREE.GridHelper(200, 100, 0x2a3648, 0x1c2634));
+  camera.position.set(20, 18, 30);
+  controls.target.set(0, 0, 0);
+  controls.update();
 }
 
-function stageBody() {
-  const body = $("stage-body");
-  $("stage-title").textContent = STAGES.find((s) => s[0] === cur)[2];
-  if (cur === "1") {
-    body.innerHTML = `<img src="CAD_Models/render/workshop.svg" style="width:100%;background:#fff;border-radius:8px" alt="workshop dxf">
-      <p class="muted">闭合轮廓 ${Q.closedPolylines} / 开放 ${Q.openPolylines} · 闭合率 ${Q.closedRatio}（闭合才可栅格化/刀路）· 图层 ${Q.layers.join(", ")}</p>`;
-  } else if (cur === "2") {
-    const rows = parseCsv(CSV);
-    body.innerHTML = `<div class="tbl"><table><tr>${rows[0].map((h) => `<th>${h}</th>`).join("")}</tr>` +
-      rows.slice(1).map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("") + "</table></div>" +
-      `<p class="muted">共 ${rows.length - 1} 条轮廓记录：layer/bbox/open —— DXF 实体被拆成可计算的结构化数据</p>`;
-  } else if (cur === "3") {
-    body.innerHTML = `<p class="muted">栅格 ${L.grid.cols}×${L.grid.rows}，cell=${L.grid.cell}mm，原点 ${L.grid.origin.join(",")}；blocked ${L.blocked.length} 单元（设备/货架/柱占位）。</p>
-      <p class="muted">右侧热力图：红=blocked 障碍单元，彩色框=分区；点击任意单元格查询归属。</p>`;
-    drawHeat();
-  } else {
-    body.innerHTML = `<table><tr><th>waypoint</th><th>x</th><th>y</th></tr>` +
-      Object.entries(L.waypoints).map(([n, p]) => `<tr><td>${n}</td><td>${p[0]}</td><td>${p[1]}</td></tr>`).join("") + "</table>" +
-      `<p class="muted">journey：${L.journey.join(" → ")}（决策路径的地理骨架，AGV 按此顺序执行）</p>`;
-  }
+function labelSprite(text, color) {
+  const cv = document.createElement("canvas");
+  cv.width = 256; cv.height = 64;
+  const ctx = cv.getContext("2d");
+  ctx.fillStyle = "rgba(14,22,34,0.85)"; ctx.fillRect(0, 0, 256, 64);
+  ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.strokeRect(2, 2, 252, 60);
+  ctx.fillStyle = color; ctx.font = "bold 28px sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(text, 128, 32);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true }));
+  sp.scale.set(4.2, 1.05, 1);
+  return sp;
 }
 
-function drawHeat() {
-  const cv = $("heat"), ctx = cv.getContext("2d");
-  cv.width = cv.clientWidth || 800;
-  const g = L.grid, cell = g.cell;
-  const cw = cv.width / g.cols, ch = cv.height / g.rows;
-  ctx.clearRect(0, 0, cv.width, cv.height);
-  ctx.fillStyle = "#0e1622"; ctx.fillRect(0, 0, cv.width, cv.height);
-  ctx.fillStyle = "#7f1d1d";
-  for (const [c, r] of L.blocked) ctx.fillRect(c * cw, cv.height - (r + 1) * ch, cw * 0.92, ch * 0.92);
-  const zc = { 原料库: "#3b82f6", CNC加工: "#f59e0b", 装配区: "#10b981", 成品库: "#8b5cf6", 充电桩: "#ef4444" };
+function build() {
+  const g = L.grid, cell = g.cell, ox = g.origin[0], oy = g.origin[1];
+  const px = (x) => (x - ox) * S - 12, pz = (y) => (y - oy) * S - 5;
+  const zc = { 原料库: 0x3b82f6, CNC加工: 0xf59e0b, 装配区: 0x10b981, 成品库: 0x8b5cf6, 充电桩: 0xef4444 };
+  layers.boxes = new THREE.Group();
+  layers.voxels = new THREE.Group();
+  layers.journey = new THREE.Group();
+  layers.wp = new THREE.Group();
+  for (const grp of Object.values(layers)) scene.add(grp);
+
   for (const z of L.zones) {
     const [x0, y0, x1, y1] = z.rect;
-    const zx = (x0 - g.origin[0]) / cell * cw;
-    const zy = cv.height - (y1 - g.origin[1]) / cell * ch;
-    ctx.strokeStyle = zc[z.name] || "#64748b"; ctx.lineWidth = 2;
-    ctx.strokeRect(zx, zy, (x1 - x0) / cell * cw, (y1 - y0) / cell * ch);
-    ctx.fillStyle = zc[z.name] || "#64748b"; ctx.font = "12px sans-serif";
-    ctx.fillText(z.name, zx + 4, zy + 14);
+    const box = new THREE.Mesh(new THREE.BoxGeometry((x1 - x0) * S, 0.2, (y1 - y0) * S),
+      new THREE.MeshStandardMaterial({ color: zc[z.name], transparent: true, opacity: 0.25 }));
+    box.position.set(px((x0 + x1) / 2), 0.1, pz((y0 + y1) / 2));
+    layers.boxes.add(box);
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(box.geometry),
+      new THREE.LineBasicMaterial({ color: zc[z.name] }));
+    edges.position.copy(box.position);
+    layers.boxes.add(edges);
+    const sp = labelSprite(z.name, "#" + zc[z.name].toString(16).padStart(6, "0"));
+    sp.position.set(px((x0 + x1) / 2), 2.6, pz((y0 + y1) / 2));
+    layers.boxes.add(sp);
   }
-  ctx.strokeStyle = "#5eead4"; ctx.lineWidth = 1.5; ctx.beginPath();
-  L.journey.forEach((n, i) => {
-    const p = L.waypoints[n];
-    const x = (p[0] - g.origin[0]) / cell * cw, y = cv.height - (p[1] - g.origin[1]) / cell * ch;
-    i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-  });
-  ctx.stroke();
-  for (const [n, p] of Object.entries(L.waypoints)) {
-    const x = (p[0] - g.origin[0]) / cell * cw, y = cv.height - (p[1] - g.origin[1]) / cell * ch;
-    ctx.fillStyle = "#5eead4"; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill();
+  for (const o of L.obstacles) {
+    const [x0, y0, x1, y1] = o.bbox;
+    const box = new THREE.Mesh(new THREE.BoxGeometry((x1 - x0) * S, 1.8, (y1 - y0) * S),
+      new THREE.MeshStandardMaterial({ color: 0x8494a8, metalness: 0.4, roughness: 0.5 }));
+    box.position.set(px((x0 + x1) / 2), 0.9, pz((y0 + y1) / 2));
+    box.userData.cell = null;
+    layers.boxes.add(box);
+  }
+  for (const [c, r] of L.blocked) {
+    const v = new THREE.Mesh(new THREE.BoxGeometry(cell * S * 0.92, 0.7, cell * S * 0.92),
+      new THREE.MeshStandardMaterial({ color: 0xb91c1c, transparent: true, opacity: 0.85 }));
+    v.position.set(px(ox + (c + 0.5) * cell), 0.35, pz(oy + (r + 0.5) * cell));
+    v.userData.cell = [c, r];
+    layers.voxels.add(v);
+  }
+  for (const [name, p] of Object.entries(L.waypoints)) {
+    const mk = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.25, 16),
+      new THREE.MeshStandardMaterial({ color: 0x5eead4, emissive: 0x0f3d3a }));
+    mk.position.set(px(p[0]), 0.15, pz(p[1]));
+    mk.userData.wp = name;
+    layers.wp.add(mk);
+    const sp = labelSprite(name, "#5eead4");
+    sp.position.set(px(p[0]), 2.2, pz(p[1]));
+    layers.wp.add(sp);
+  }
+  pathPts = [];
+  for (let i = 0; i < L.journey.length - 1; i++) {
+    const seg = bfs(L.waypoints[L.journey[i]], L.waypoints[L.journey[i + 1]]);
+    for (const [c, r] of seg) pathPts.push(new THREE.Vector3(px(ox + (c + 0.5) * cell), 0.1, pz(oy + (r + 0.5) * cell)));
+  }
+  if (pathPts.length > 1) {
+    layers.journey.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pathPts),
+      new THREE.LineBasicMaterial({ color: 0x5eead4 })));
+  }
+  agv = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.7, 1.1),
+    new THREE.MeshStandardMaterial({ color: 0xfbbf24 }));
+  agv.position.copy(pathPts[0] || new THREE.Vector3());
+  agv.position.y = 0.45;
+  layers.journey.add(agv);
+  applyStage();
+}
+
+function bfs(start, goal) {
+  const g = L.grid, cols = g.cols, rows = g.rows;
+  const blocked = new Set(L.blocked.map(([c, r]) => c + "," + r));
+  const cellOf = (x, y) => [Math.floor((x - g.origin[0]) / g.cell), Math.floor((y - g.origin[1]) / g.cell)];
+  const s = cellOf(start[0], start[1]), t = cellOf(goal[0], goal[1]);
+  const prev = {}, seen = new Set([s.join(",")]), q = [s];
+  while (q.length) {
+    const [c, r] = q.shift();
+    if (c === t[0] && r === t[1]) break;
+    for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nc = c + dc, nr = r + dr, k = nc + "," + nr;
+      if (nc < 0 || nr < 0 || nc >= cols || nr >= rows || blocked.has(k) || seen.has(k)) continue;
+      seen.add(k); prev[k] = c + "," + r; q.push([nc, nr]);
+    }
+  }
+  const gk = t.join(",");
+  if (!(gk in prev)) return [];
+  const path = [];
+  let cur = gk;
+  while (cur) { const [c, r] = cur.split(",").map(Number); path.push([c, r]); cur = prev[cur]; }
+  path.reverse();
+  return path;
+}
+
+function applyStage() {
+  layers.boxes.visible = stage <= 2 || stage === 4;
+  layers.voxels.visible = stage >= 3;
+  layers.wp.visible = stage === 4;
+  layers.journey.visible = stage === 4;
+  const t = $("stage-title");
+  const body = $("stage-body");
+  if (stage === 1) {
+    t.textContent = "阶段 1 · DXF 源";
+    body.innerHTML = `<p class="muted">workshop.dxf 闭合轮廓 ${Q.closedPolylines}、开放 ${Q.openPolylines}、闭合率 ${Q.closedRatio}；3D 中彩框=分区、灰块=设备/障碍实体。</p>`;
+  } else if (stage === 2) {
+    t.textContent = "阶段 2 · CSV 提取";
+    const rows = CSV.trim().split(/\r?\n/).map((l) => l.split(","));
+    body.innerHTML = `<div class="tbl"><table><tr>${rows[0].map((h) => `<th>${h}</th>`).join("")}</tr>` +
+      rows.slice(1, 12).map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("") +
+      "</table></div><p class='muted'>共 " + (rows.length - 1) + " 条轮廓记录（前 11 行）</p>";
+  } else if (stage === 3) {
+    t.textContent = "阶段 3 · 栅格化";
+    body.innerHTML = `<p class="muted">栅格 ${L.grid.cols}×${L.grid.rows}、cell=${L.grid.cell}mm；红色体素=blocked ${L.blocked.length} 单元（点击体素查归属）。</p>`;
+  } else {
+    t.textContent = "阶段 4 · waypoints/journey";
+    body.innerHTML = `<p class="muted">waypoints ${Object.keys(L.waypoints).length} 个；journey：${L.journey.join(" → ")}；点"运行 AGV"看决策路径回放。</p>`;
   }
 }
 
@@ -71,43 +159,69 @@ function cellInfo(c, r) {
   const x = g.origin[0] + (c + 0.5) * cell, y = g.origin[1] + (r + 0.5) * cell;
   const zone = L.zones.find((z) => x >= z.rect[0] && x <= z.rect[2] && y >= z.rect[1] && y <= z.rect[3]);
   const obs = L.obstacles.find((o) => x >= o.bbox[0] && x <= o.bbox[2] && y >= o.bbox[1] && y <= o.bbox[3]);
-  const wp = Object.entries(L.waypoints).map(([n, p]) => [n, Math.hypot(p[0] - x, p[1] - y)])
-    .sort((a, b) => a[1] - b[1])[0];
+  const wp = Object.entries(L.waypoints).map(([n, p]) => [n, Math.hypot(p[0] - x, p[1] - y)]).sort((a, b) => a[1] - b[1])[0];
   const blocked = L.blocked.some(([bc, br]) => bc === c && br === r);
-  $("cellinfo").innerHTML =
-    `<b>单元 (${c},${r})</b> · 坐标 (${x.toFixed(1)}, ${y.toFixed(1)}) mm · ` +
-    `状态：${blocked ? "blocked 障碍" : "free 可通行"} · ` +
-    `分区：${zone ? zone.name : "-"} · 障碍：${obs ? obs.label : "-"} · ` +
-    `最近 waypoint：${wp[0]}（${wp[1].toFixed(1)} mm）`;
+  $("cellinfo").innerHTML = `<b>(${c},${r})</b> · (${x.toFixed(1)}, ${y.toFixed(1)})mm · ${blocked ? "blocked" : "free"} · 分区 ${zone ? zone.name : "-"} · 障碍 ${obs ? obs.label : "-"} · 最近 ${wp[0]} ${wp[1].toFixed(1)}mm`;
 }
 
+function animate() {
+  requestAnimationFrame(animate);
+  if (running && pathPts.length) {
+    pathIdx = (pathIdx + 0.35 * speed) % pathPts.length;
+    const i = Math.floor(pathIdx);
+    agv.position.lerp(pathPts[i], 0.6);
+    $("tick").textContent = "path idx " + i + "/" + pathPts.length;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+window.addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
 window.addEventListener("DOMContentLoaded", () => {
-  $("stages").innerHTML = STAGES.map(([k, label]) =>
-    `<button class="stg ${k === "1" ? "active" : ""}" data-s="${k}">${label}</button>`).join("");
+  init();
   document.querySelectorAll(".stg").forEach((b) => b.addEventListener("click", () => {
-    cur = b.dataset.s;
+    stage = +b.dataset.s;
     document.querySelectorAll(".stg").forEach((x) => x.classList.toggle("active", x === b));
-    stageBody();
+    applyStage();
   }));
+  $("run").addEventListener("click", (e) => {
+    running = !running;
+    e.target.textContent = running ? "停止 AGV" : "运行 AGV";
+  });
+  $("speed").addEventListener("change", (e) => { speed = +e.target.value; });
   Promise.all([fetch("Output_Data/layout.json").then((r) => r.json()),
     fetch("Output_Data/quality_report.json").then((r) => r.json()),
     fetch("Output_Data/workshop.csv").then((r) => r.text())])
     .then(([l, q, csv]) => {
       L = l; Q = q; CSV = csv;
-      stageBody();
-      drawHeat();
-      $("contract").innerHTML = `<table><tr><th>契约字段</th><th>值</th></tr>` +
-        [["grid.cols×rows", `${l.grid.cols}×${l.grid.rows}`], ["grid.cell", l.grid.cell + " mm"],
-         ["blocked 单元", l.blocked.length], ["zones", l.zones.map((z) => z.name).join(", ")],
-         ["waypoints", Object.keys(l.waypoints).length], ["journey", l.journey.join("→")],
-         ["closedRatio", q.closedRatio], ["allOk(verify)", true]]
+      build();
+      applyStage();
+      $("contract").innerHTML = `<table><tr><th>项</th><th>值</th></tr>` +
+        [["grid", `${L.grid.cols}×${L.grid.rows}`], ["cell", L.grid.cell + "mm"],
+         ["blocked", L.blocked.length], ["zones", L.zones.length],
+         ["waypoints", Object.keys(L.waypoints).length], ["closedRatio", Q.closedRatio]]
           .map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("") + "</table>";
-      $("heat").addEventListener("click", (e) => {
-        const rect = $("heat").getBoundingClientRect();
-        const cw = $("heat").width / L.grid.cols, ch = $("heat").height / L.grid.rows;
-        const c = Math.floor((e.clientX - rect.left) / cw);
-        const r = L.grid.rows - 1 - Math.floor((e.clientY - rect.top) / ch);
-        if (c >= 0 && r >= 0 && c < L.grid.cols && r < L.grid.rows) cellInfo(c, r);
+      const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+      renderer.domElement.addEventListener("click", (e) => {
+        mouse.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+        ray.setFromCamera(mouse, camera);
+        const hits = ray.intersectObjects([...layers.voxels.children, ...layers.boxes.children], false);
+        if (!hits.length) return;
+        const obj = hits[0].object;
+        if (obj.userData.cell) cellInfo(obj.userData.cell[0], obj.userData.cell[1]);
+        else if (obj.userData.wp) $("cellinfo").innerHTML = `<b>waypoint ${obj.userData.wp}</b>`;
+        else {
+          const p = obj.position;
+          const g = L.grid;
+          const c = Math.round((p.x / S + 12 + g.origin[0]) / g.cell - 0.5);
+          const r = Math.round((p.z / S + 5 + g.origin[1]) / g.cell - 0.5);
+          if (c >= 0 && r >= 0 && c < g.cols && r < g.rows) cellInfo(c, r);
+        }
       });
+      animate();
     });
 });

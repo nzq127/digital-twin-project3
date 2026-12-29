@@ -3,47 +3,47 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>G2 分支 demo · 数据管道透视（DXF→CSV→栅格→waypoints）</title>
+<title>G2 分支 demo v2 · 数据管道 3D 透视（体素栅格 + 单元格归属 + AGV 回放）</title>
 <link rel="stylesheet" href="css/style.css">
 <style>
-  .gwrap { max-width: 1400px; margin: 0 auto; padding: 14px 20px 40px; }
-  .stages { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-  .stg { padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer;
-    background: var(--card); font-size: 13px; }
-  .stg.active { background: #1f6feb; border-color: #1f6feb; }
-  #heat { width: 100%; background: #0e1622; border: 1px solid var(--line); border-radius: 8px; }
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  @media (max-width: 1000px) { .two { grid-template-columns: 1fr; } }
-  .tbl { max-height: 300px; overflow: auto; }
-  #cellinfo { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font-size: 13px; }
+  body { overflow: hidden; }
+  #topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 5; display: flex; gap: 8px;
+    align-items: center; padding: 8px 14px; background: rgba(11,18,32,.92); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  #topbar h1 { font-size: 15px; margin: 0 8px 0 0; }
+  #cv { position: fixed; inset: 0; }
+  #panel { position: fixed; right: 10px; top: 56px; bottom: 52px; width: 300px; z-index: 5;
+    overflow: auto; background: rgba(17,26,38,.92); border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: 12.5px; }
+  #bottombar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 5; display: flex; gap: 10px;
+    align-items: center; padding: 8px 14px; background: rgba(11,18,32,.92); border-top: 1px solid var(--line); }
+  .tbl { max-height: 160px; overflow: auto; }
 </style>
 </head>
 <body>
-<header>
-  <div>
-    <h1>G2 分支 demo · 数据管道透视</h1>
-    <div class="sub">DXF → CSV → 栅格化 → waypoints/journey 四阶段回放 · 栅格热力图 · 点击单元格查坐标与归属</div>
-  </div>
+<div id="topbar">
+  <h1>G2 · 数据管道 3D 透视</h1>
+  <button class="stg" data-s="1">1 DXF源</button>
+  <button class="stg" data-s="2">2 CSV提取</button>
+  <button class="stg" data-s="3">3 栅格化</button>
+  <button class="stg active" data-s="4">4 waypoints/journey</button>
+  <button id="run" class="primary">运行 AGV</button>
+  <label class="f">速度 <select id="speed"><option>0.5</option><option selected>1</option><option>2</option></select></label>
   <a class="badge" href="index.html" style="text-decoration:none">← 主控制台</a>
-</header>
-<div class="gwrap">
-  <div class="stages" id="stages"></div>
-  <div class="two">
-    <div class="panel">
-      <h2 id="stage-title">阶段 1 · DXF 源</h2>
-      <div id="stage-body"></div>
-    </div>
-    <div class="panel">
-      <h2>栅格热力图（点击单元格查归属）</h2>
-      <canvas id="heat" height="300"></canvas>
-      <div id="cellinfo" style="margin-top:10px">点击栅格查看：坐标 / 单元索引 / 归属（分区·障碍·waypoint）</div>
-    </div>
-  </div>
-  <div class="panel">
-    <h2>契约与质检</h2>
-    <div id="contract"></div>
-  </div>
 </div>
+<div id="cv"></div>
+<div id="panel">
+  <h2 style="font-size:14px;color:var(--blue)" id="stage-title"></h2>
+  <div id="stage-body"></div>
+  <h2 style="font-size:14px;color:var(--blue)">单元格归属（点击体素/地面）</h2>
+  <div id="cellinfo">点击 3D 场景查看坐标与归属</div>
+  <h2 style="font-size:14px;color:var(--blue)">契约与质检</h2>
+  <div id="contract"></div>
+</div>
+<div id="bottombar">
+  <span class="muted">体素栅格：红=blocked 障碍 · 彩框=分区 · 青线=journey · 点击查询归属</span>
+  <span id="tick" class="muted" style="margin-left:auto"></span>
+</div>
+<script src="js/three.min.js"></script>
+<script src="js/OrbitControls.js"></script>
 <script src="js/g2_demo.js"></script>
 </body>
 </html>
