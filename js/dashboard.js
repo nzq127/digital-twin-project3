@@ -367,26 +367,35 @@ function connectMqtt() {
     $("mqtt-badge").className = "badge err";
     return;
   }
-  const client = mqtt.connect("wss://broker.emqx.io:8081/mqtt", { reconnectPeriod: 3000, connectTimeout: 5000 });
-  client.on("connect", () => {
-    $("mqtt-badge").textContent = "MQTT：broker 在线";
-    $("mqtt-badge").className = "badge ok";
-    client.subscribe("factory/#");
-  });
-  client.on("message", (topic, payload) => {
-    try {
-      const p = JSON.parse(payload);
-      pushLog("info", `${topic} ${JSON.stringify(p)}`);
-      if (topic.endsWith("/temp") && p.tempC > TEMP_LIMIT) {
-        const d = devices.find((x) => x.id === "CNC_02");
-        if (d) { d.temp = p.tempC; checkThreshold(d); }
-      }
-    } catch (e) { /* 坏数据容错 */ }
-  });
-  client.on("error", () => {
-    $("mqtt-badge").textContent = "MQTT：本地回退（broker 不可达）";
-    $("mqtt-badge").className = "badge err";
-  });
+  const URLS = ["wss://broker.emqx.io:8081/mqtt", "wss://broker.hivemq.com:8000/mqtt"];
+  function tryBroker(i) {
+    if (i >= URLS.length) {
+      $("mqtt-badge").textContent = "MQTT：本地回退（broker 不可达）";
+      $("mqtt-badge").className = "badge err";
+      return;
+    }
+    const client = mqtt.connect(URLS[i], { reconnectPeriod: 3000, connectTimeout: 5000 });
+    client.on("connect", () => {
+      $("mqtt-badge").textContent = `MQTT：broker 在线（${URLS[i]}）`;
+      $("mqtt-badge").className = "badge ok";
+      client.subscribe("factory/#");
+    });
+    client.on("message", (topic, payload) => {
+      try {
+        const p = JSON.parse(payload);
+        pushLog("info", `${topic} ${JSON.stringify(p)}`);
+        if (topic.endsWith("/temp") && p.tempC > TEMP_LIMIT) {
+          const d = devices.find((x) => x.id === "CNC_02");
+          if (d) { d.temp = p.tempC; checkThreshold(d); }
+        }
+      } catch (e) { /* 坏数据容错 */ }
+    });
+    client.on("error", () => {
+      try { client.end(); } catch (e) { /* noop */ }
+      tryBroker(i + 1);
+    });
+  }
+  tryBroker(0);
 }
 
 window.addEventListener("DOMContentLoaded", () => {

@@ -35,8 +35,8 @@ function calcTrain(o) {
   const flange = { outerD: bore + 40, boltCircle: bore + 24, boltHoles: 6, boltD: 8, thickness: 12 };
   const wall = Math.max(8, Math.round(m * 4));
   const housing = {
-    L: Math.round(wheel.da + 2 * wall + 40), W: Math.round(wheel.da + 2 * wall + 20),
-    H: Math.round(a + wheel.da + 2 * wall + 20), wall,
+    L: pyRound(wheel.da + 2 * wall + 40), W: pyRound(wheel.da + 2 * wall + 20),
+    H: pyRound(a + wheel.da + 2 * wall + 20), wall,
     centerHole: bore, boltHoles: { count: 4, diameter: 8 }, cornerR: 10,
   };
   const rpmOut = (+o.inputRpm) / ratio;
@@ -74,6 +74,13 @@ function rulesOf(o, p, w, h, b, f, a, sh) {
 }
 
 function steelMass(vol) { return Math.round((vol / 1e9) * 7.85 * 1000) / 1000; }
+
+/* Python round() 为银行家舍入（half-to-even），JS 需对齐才能跨语言一致 */
+function pyRound(x) {
+  const fl = Math.floor(x);
+  if (Math.abs(x - fl - 0.5) < 1e-9) return fl % 2 === 0 ? fl : fl + 1;
+  return Math.round(x);
+}
 
 function bomOf(o, p, w, sh, b, f, h) {
   const rows = [];
@@ -202,12 +209,15 @@ function dxfFromGeom(t, o) {
   const colors = { HOUSING: 1, GEAR: 3, GEAR_ROOT: 8, CENTERLINE: 1, SHAFT: 5, BEARING: 6, FLANGE: 7, FASTENER: 30, DIM: 2 };
   const out = [];
   out.push("0", "SECTION", "2", "HEADER", "9", "$ACADVER", "1", "AC1024", "9", "$INSUNITS", "70", "4", "0", "ENDSEC");
-  out.push("0", "SECTION", "2", "TABLES", "0", "TABLE", "2", "LAYER", "70", String(layers.length));
+  out.push("0", "SECTION", "2", "TABLES", "0", "TABLE", "2", "LTYPE", "70", "1");
+  out.push("0", "LTYPE", "2", "CENTER", "70", "0", "72", "2", "73", "2", "49", "12.0", "54", "____ _ ", "49", "-6.0", "54", " ");
+  out.push("0", "ENDTAB", "0", "TABLE", "2", "LAYER", "70", String(layers.length));
   for (const l of layers) out.push("0", "LAYER", "2", l, "70", "0", "62", String(colors[l] || 7), "6", "CONTINUOUS");
   out.push("0", "ENDTAB", "0", "ENDSEC", "0", "SECTION", "2", "ENTITIES");
   for (const e of geom) {
     out.push("0", e.k === "text" ? "TEXT" : e.k === "rect" ? "LWPOLYLINE" : e.k === "poly" ? "LWPOLYLINE" : e.k === "circle" ? "CIRCLE" : "LINE");
     out.push("8", e.layer);
+    if (e.layer === "CENTERLINE") out.push("6", "CENTER");
     if (e.k === "circle") out.push("10", e.x, "20", e.y, "30", "0", "40", e.r);
     else if (e.k === "line") out.push("10", e.x1, "20", e.y1, "30", "0", "11", e.x2, "21", e.y2, "31", "0");
     else if (e.k === "text") out.push("10", e.x, "20", e.y, "30", "0", "40", 5, "1", e.s);

@@ -163,10 +163,16 @@ window.addEventListener("DOMContentLoaded", () => {
     renderTopics();
     animate();
     if (typeof mqtt !== "undefined") {
-      try {
-        mqttClient = mqtt.connect("wss://broker.emqx.io:8081/mqtt", { reconnectPeriod: 3000, connectTimeout: 5000 });
+      const URLS = ["wss://broker.emqx.io:8081/mqtt", "wss://broker.hivemq.com:8000/mqtt"];
+      function tryBroker(i) {
+        if (i >= URLS.length || fallback) {
+          $("mqtt-badge").textContent = "MQTT：本地回退";
+          $("mqtt-badge").className = "badge err";
+          return;
+        }
+        mqttClient = mqtt.connect(URLS[i], { reconnectPeriod: 3000, connectTimeout: 5000 });
         mqttClient.on("connect", () => {
-          $("mqtt-badge").textContent = "MQTT：broker 在线";
+          $("mqtt-badge").textContent = `MQTT：broker 在线（${URLS[i]}）`;
           $("mqtt-badge").className = "badge ok";
           mqttClient.subscribe("factory/#");
         });
@@ -178,13 +184,11 @@ window.addEventListener("DOMContentLoaded", () => {
           } catch (e) { /* 坏数据容错 */ }
         });
         mqttClient.on("error", () => {
-          $("mqtt-badge").textContent = "MQTT：本地回退（broker 不可达）";
-          $("mqtt-badge").className = "badge err";
+          try { mqttClient.end(); } catch (e) { /* noop */ }
+          tryBroker(i + 1);
         });
-      } catch (e) {
-        $("mqtt-badge").textContent = "MQTT：本地回退";
-        $("mqtt-badge").className = "badge err";
       }
+      tryBroker(0);
     } else {
       $("mqtt-badge").textContent = "MQTT：本地回退";
       $("mqtt-badge").className = "badge err";

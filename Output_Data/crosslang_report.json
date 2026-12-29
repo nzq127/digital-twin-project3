@@ -1,0 +1,20 @@
+{
+  "allOk": true,
+  "presets": [
+    {
+      "preset": "default",
+      "ok": true,
+      "diffs": []
+    },
+    {
+      "preset": "heavy",
+      "ok": true,
+      "diffs": []
+    },
+    {
+      "preset": "fast",
+      "ok": true,
+      "diffs": []
+    }
+  ]
+}
