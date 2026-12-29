@@ -176,6 +176,12 @@ window.addEventListener("DOMContentLoaded", () => {
     L = l;
     buildNodes();
     renderTopics();
+    createTour([
+      { title: "① 拓扑：Broker 是邮局", caption: "所有消息都经中央 Broker 转发：MES 订单源、机床、装配台、仪表板都连在它上。", action: () => {} },
+      { title: "② 启动发布仿真", caption: "彩色粒子=不同主题的消息：青=遥测、红=温度、紫=指令、橙=订单。", action: () => { if (!sim) $("sim").click(); } },
+      { title: "③ 改阈值看报警", caption: "把温度阈值改到 70°C：温度消息超阈值→仪表板节点变红并记报警日志。", action: () => { $("th").value = 70; $("th").dispatchEvent(new Event("input")); spawn("temp", "CNC_02", "dashboard", { bearing: "front", tempC: 84 }); } },
+      { title: "④ 模拟断连看回退", caption: "点"模拟 broker 断连"：改按本地日志回放，演示不中断——这就是"回退"。", action: () => { if (!fallback) $("fallback").click(); } },
+    ], { accent: "#c4b5fd", border: "#7c3aed" });
     animate();
     if (typeof mqtt !== "undefined") {
       const URLS = ["wss://broker.emqx.io:8081/mqtt", "wss://broker.hivemq.com:8000/mqtt"];

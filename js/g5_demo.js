@@ -253,6 +253,14 @@ window.addEventListener("DOMContentLoaded", () => {
         setStage(0); renderKpi();
       });
       $("speed").addEventListener("change", (e) => { speed = +e.target.value; });
+      createTour([
+        { title: "① 订单：MES 任务单", caption: "车间收到 JSON 订单：m=2、z1=24、z2=72——整条管道的起点。", action: () => setStage(0) },
+        { title: "② 参数化：齿轮箱诞生", caption: "齿轮公式 d=mz、da=m(z+2) 算出齿轮副，传送带上出现齿轮箱模型。", action: () => setStage(1) },
+        { title: "③ 排产：A* 定顺序", caption: "A* 搜索决定 11 道工序顺序（18h vs 基线 25h），机床站依次点亮。", action: () => setStage(2) },
+        { title: "④ 执行：零件上 conveyor", caption: "零件 token 沿传送带逐站移动：取料→加工→合装→入库→充电。", action: () => setStage(3) },
+        { title: "⑤ 遥测：状态上报", caption: "各站把温度/进度经 MQTT 发给 Broker，粒子飞向仪表板。", action: () => setStage(4) },
+        { title: "⑥ 仪表板：闭环完成", caption: "KPI 汇总：makespan 18h、优化 28%、BOM 11 行——数字孪生闭环。", action: () => setStage(5) },
+      ], { accent: "#fdba74", border: "#c2410c" });
       animate();
     });
 });

@@ -153,6 +153,11 @@ function applyStage() {
     body.innerHTML = `<p class="muted">waypoints ${Object.keys(L.waypoints).length} 个；journey：${L.journey.join(" → ")}；点"运行 AGV"看决策路径回放。</p>`;
   }
 }
+function setStageUI(n) {
+  stage = n;
+  document.querySelectorAll(".stg").forEach((b) => b.classList.toggle("active", b.dataset.s === String(n)));
+  applyStage();
+}
 
 function cellInfo(c, r) {
   const g = L.grid, cell = g.cell;
@@ -229,6 +234,13 @@ window.addEventListener("DOMContentLoaded", () => {
           if (c >= 0 && r >= 0 && c < g.cols && r < g.rows) cellInfo(c, r);
         }
       });
+      createTour([
+        { title: "① 车间平面图（DXF 图纸）", caption: "这是车间的 CAD 图纸——一切数据的起点。彩框是功能分区，灰块是设备与障碍。", action: () => setStageUI(1) },
+        { title: "② 把图纸变成表格（CSV）", caption: "用脚本把图纸里的坐标和轮廓提取成表格（CSV），计算机才能算。", action: () => setStageUI(2) },
+        { title: "③ 把表格变成栅格（热力图）", caption: "车间被切成小方格：红色格子=设备/障碍占着，AGV 不能走——这是找路的基础。", action: () => setStageUI(3) },
+        { title: "④ 定义巡线路线（waypoints）", caption: "六个打卡点：取料→上料→加工→合装→入库→充电，按这个顺序执行。", action: () => setStageUI(4) },
+        { title: "⑤ 让 AGV 跑一遍", caption: "看 AGV 沿避开障碍的最优路线走完六个打卡点——这就是"决策路径"。", action: () => { if (!running) $("run").click(); } },
+      ], { accent: "#22d3ee", border: "#155e75" });
       animate();
     });
 });
