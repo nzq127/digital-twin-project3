@@ -184,8 +184,15 @@ function renderDevs() {
       <h3>${d.id} <span class="pill ${d.status === "ALARM" ? "alarm" : "run"}">${d.status}</span></h3>
       <div class="row">温度: ${d.temp.toFixed(2)} °C <span class="pill ${tAlarm ? "alarm" : "norm"}">${tAlarm ? "ALARM" : "NORMAL"}</span></div>
       <div class="row">振动: ${d.vib.toFixed(2)} mm/s <span class="pill ${vAlarm ? "alarm" : "norm"}">${vAlarm ? "ALARM" : "NORMAL"}</span></div>
-      <div class="row">状态读数: <span>${d.status}${d.status === "ALARM" ? " · 已触发重规划" : ""}</span></div></div>`;
+      <div class="row">状态读数: <span>${d.status}${d.status === "ALARM" ? " · 已触发重规划" : ""}</span></div>
+      <div class="row"><button class="cadbtn" data-dev="${d.id}">CAD 图纸</button></div></div>`;
   }).join("");
+  const map = { CNC_01: "CNC", CNC_02: "CNC", CNC_03: "CNC", CMM_01: "装配台",
+    RAW_BUFFER: "原料库", FINISHED_CONVEYOR: "成品库", CHARGE_01: "充电桩" };
+  $("devs").querySelectorAll(".cadbtn").forEach((b) => b.addEventListener("click", () => {
+    const t = map[b.dataset.dev] || b.dataset.dev;
+    openCadPopup(t, PKG_STATIONS[t] || PKG_WORKSHOP);
+  }));
 }
 function renderLog() {
   $("logbox").innerHTML = events.map((e) =>
@@ -430,6 +437,8 @@ window.addEventListener("DOMContentLoaded", () => {
     const sy = $("path-cv").height / (g.rows * g.cell);
     const x = e.offsetX / sx + g.origin[0];
     const y = e.offsetY / sy + g.origin[1];
+    const wp = Object.entries(LAYOUT.waypoints).find(([n, p]) => Math.hypot(p[0] - x, p[1] - y) < 25);
+    if (wp) { openCadPopup(wp[0], PKG_STATIONS[wp[0]] || PKG_WORKSHOP); return; }
     const map = { CNC加工: "gb3", 装配区: "gb1", 原料库: "gb2", 充电桩: "gb4", 成品库: "gb5" };
     const z = LAYOUT.zones.find((z) => x >= z.rect[0] && x <= z.rect[2] && y >= z.rect[1] && y <= z.rect[3]);
     if (z && map[z.name]) switchTab(map[z.name]);
