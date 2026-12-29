@@ -53,19 +53,6 @@
     <div class="devs" id="devs"></div>
   </div>
 
-  <div class="panel" id="p-paths" style="display:none">
-    <h2>任务与 Dijkstra 场内路径</h2>
-    <div class="ctrl" style="margin-bottom:10px">
-      <label class="f">目标任务
-        <select id="task-select"></select>
-      </label>
-      <button id="btn-path">刷新路径</button>
-    </div>
-    <canvas id="path-cv" height="360"></canvas>
-    <div class="muted" style="margin-top:6px">点击分区跳分支 demo：CNC加工→G3 · 装配区→G1 · 原料库→G2 · 充电桩→G4 · 成品库→G5</div>
-    <div id="path-detail" class="muted" style="margin-top:8px"></div>
-  </div>
-
   <div class="panel" id="p-trends" style="display:none">
     <h2>传感器趋势</h2>
     <div class="ctrl" style="margin-bottom:10px">
@@ -83,26 +70,6 @@
   <div class="panel" id="p-alarms" style="display:none">
     <h2>告警与重规划日志</h2>
     <div id="logbox"></div>
-  </div>
-
-  <div class="panel" id="p-gearbox" style="display:none">
-    <h2>齿轮箱参数台（项目二 · 得分重点）</h2>
-    <div class="ctrl" style="margin-bottom:10px">
-      <label class="f">预设 <select id="preset"></select></label>
-    </div>
-    <div class="kpis" id="kpis-gb"></div>
-    <div id="bom"></div>
-    <div class="dl" id="dl"></div>
-    <div class="two">
-      <div><div class="muted">二维装配图（当前预设）</div><div class="preview"><img id="pv-asm" alt="assembly"></div></div>
-      <div><div class="muted">三维模型（下载 DXF 可在 AutoCAD 打开）</div><div class="preview"><img id="pv-3d" alt="3d"></div></div>
-    </div>
-  </div>
-
-  <div class="panel" id="p-fasteners" style="display:none">
-    <h2>紧固件块库（项目一 · 五朝向）</h2>
-    <div class="preview"><img id="pv-fb" alt="fasteners"></div>
-    <div id="fb-table"></div>
   </div>
 
   <div class="panel" id="p-astar" style="display:none">

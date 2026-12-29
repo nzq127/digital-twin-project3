@@ -1,10 +1,9 @@
 /* 项目三交互控制台：会话仿真 + Dijkstra 场内路径 + A* 工艺路线 + 项目二参数台 + 项目一紧固件库 */
 const TABS = [
-  ["overview", "概览与设备状态"], ["paths", "任务与路径"], ["trends", "传感器趋势"],
-  ["alarms", "告警与重规划日志"],
   ["gb1", "G1 齿轮箱(内嵌)"], ["gb2", "G2 数据管道(内嵌)"], ["gb3", "G3 A*排产(内嵌)"],
   ["gb4", "G4 MQTT(内嵌)"], ["gb5", "G5 全链路(内嵌)"],
-  ["gearbox", "齿轮箱参数台(项目二)"], ["fasteners", "紧固件库(项目一)"],
+  ["overview", "概览与设备状态"], ["trends", "传感器趋势"],
+  ["alarms", "告警与重规划日志"],
   ["astar", "A* 工艺路线/加工顺序"], ["verify", "验证证据"], ["roles", "团队分工"],
 ];
 const PRESETS = {
@@ -12,11 +11,31 @@ const PRESETS = {
 };
 const TEMP_LIMIT = 80, VIB_LIMIT = 7;
 const ROLES = [
-  ["G1 图纸与几何", "CAD建模负责人", ["车间/齿轮箱/紧固件 DXF", "几何校验（闭合/无重叠/可通行）"]],
-  ["G2 数据与网格", "Python开发负责人", ["DXF→CSV→layout.json", "齿轮箱 MES JSON / 紧固件规格表"]],
-  ["G3 排查决策与算法", "Python开发负责人", ["A* 状态搜索排产", "优先级校验与优化"]],
-  ["G4 通信与主题", "Python开发负责人", ["MQTT 发布/订阅", "telemetry/cmd 主题 + 回退"]],
-  ["G5 集成与呈现", "组长/架构师+文档展示", ["端到端管道编排", "仪表板/3D页/部署"]],
+  ["G1 图纸与几何", "CAD建模负责人", [
+    "产出：车间/齿轮箱/紧固件 DXF + 17 张标准工程图（std_dxf 库：图框/标题栏/线型线宽/尺寸箭头/球标明细栏/三视图/梯形齿）",
+    "几何校验：闭合轮廓率 1.0、齿轮中心-轴中心偏差 0.000、设计规则 12/12 通过",
+    "页面：3d.html 工艺流程、gearbox.html 齿轮箱交互、各工位铭牌 CAD 弹层",
+  ]],
+  ["G2 数据与网格", "Python开发负责人", [
+    "产出：DXF→CSV→layout.json 契约（65×19 栅格、186 障碍单元、6 命名 waypoints）",
+    "3D 体素栅格管道透视 g2.html + 点击单元格查坐标/归属",
+    "原料库架布局图 raw_sheet/raw_3view；workshop.csv 提取脚本",
+  ]],
+  ["G3 排查决策与算法", "Python开发负责人", [
+    "产出：A* 状态搜索排产（makespan 18h vs 基线 25h，优化 28%，404 展开状态）",
+    "3D 回放 + 故障注入重排 g3.html + 甘特联动",
+    "JS/Python 跨语言一致性测试（第五道防线）全 PASS",
+  ]],
+  ["G4 通信与主题", "Python开发负责人", [
+    "产出：MQTT 主题体系（telemetry/cmd/order/temp）+ publisher/subscriber + 坏数据容错",
+    "3D 粒子拓扑监控 g4.html + 阈值在线编辑 + 多 broker 回退链",
+    "超温变红 L2 数字影子 + 断连本地回放兜底",
+  ]],
+  ["G5 集成与呈现", "组长/架构师＋文档/展示", [
+    "产出：主控制台 + 六阶段全链路 3D g5.html + 铭牌→CAD 弹层全页接入",
+    "部署 GitHub Pages + 提交 ZIP + 双语报告 + WBS 里程碑",
+    "导览流程 tour.js（分步解说+自动播放）+ 术语速查",
+  ]],
 ];
 
 let LAYOUT = null, SCHED = null, FAST = null, VERIFY = null;
@@ -269,33 +288,9 @@ function drawTrend() {
 }
 
 /* ---------- 项目二 / 项目一 / A* / 验证 / 分工 ---------- */
-function loadPreset(key) {
-  return fetchJson(`Output_Data/gearbox_calc_${key}.json`).then((c) => {
-    const rs = c.rules.filter((r) => r.passed).length;
-    $("kpis-gb").innerHTML = [
-      ["模数 m", c.pinion.module], ["齿数 z1/z2", `${c.pinion.z}/${c.wheel.z}`],
-      ["中心距 a", c.centerDistance + " mm"], ["速比 i", c.ratio.toFixed(3)],
-      ["da1/da2", `${c.pinion.da}/${c.wheel.da}`], ["df1/df2", `${c.pinion.df}/${c.wheel.df}`],
-      ["输出转速", c.outputRpm.toFixed(1) + " r/min"],
-      ["轴承寿命", Math.round(c.bearingLifeH).toLocaleString() + " h"],
-      ["设计规则", `${rs}/${c.rules.length} 通过`],
-    ].map(([l, v]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div></div>`).join("");
-    $("bom").innerHTML = `<table><tr><th>#</th><th>零件</th><th>规格</th><th>数量</th><th>材料</th><th>单件kg</th><th>来源</th></tr>` +
-      c.bom.map((b) => `<tr><td>${b.itemNo}</td><td>${b.name}</td><td>${b.spec}</td><td>${b.qty}</td><td>${b.material}</td><td>${b.unitMass}</td><td>${b.source}</td></tr>`).join("") + "</table>";
-    $("pv-asm").src = `CAD_Models/render/presets/${key}/gearbox_asm.svg?t=${Date.now()}`;
-    $("pv-3d").src = `CAD_Models/render/presets/${key}/gearbox_3d.svg?t=${Date.now()}`;
-    const base = `CAD_Models/presets/${key}/`;
-    $("dl").innerHTML = ["gearbox_asm.dxf", "gearbox_3d.dxf", "part_gear.dxf", "part_shaft.dxf",
-      "part_bearing.dxf", "part_flange.dxf", "part_housing.dxf"]
-      .map((f) => `<a href="${base}${f}" download="${key}_${f}">下载 ${f}</a>`).join("");
-    VERIFY_CALC = c;
-  });
-}
 let VERIFY_CALC = null;
-function renderFasteners() {
-  $("pv-fb").src = `CAD_Models/render/fastener_blocks.svg?t=${Date.now()}`;
-  $("fb-table").innerHTML = `<table><tr><th>种类</th><th>GB</th><th>朝向</th><th>块</th></tr>` +
-    FAST.kinds.map((k) => `<tr><td>${k.kind}</td><td>${k.gb}</td><td>${k.orientations.join("/")}</td><td>${k.blocks.side} / ${k.blocks.end}</td></tr>`).join("") + "</table>";
+function fetchCalcDefault() {
+  return fetch("Output_Data/gearbox_calc_default.json").then((r) => r.json()).then((c) => { VERIFY_CALC = c; });
 }
 function renderAstar() {
   const span = SCHED.makespan || 1;
@@ -367,7 +362,6 @@ function switchTab(name) {
   for (const t of TABS) $("p-" + t[0]).style.display = t[0] === name ? "block" : "none";
   const fr = $("p-" + name).querySelector("iframe.demo");
   if (fr && !fr.getAttribute("src")) fr.src = fr.dataset.src;
-  if (name === "paths") drawPath();
   if (name === "trends") drawTrend();
   if (name === "astar") renderAstar();
   if (name === "verify") renderVerify();
@@ -414,40 +408,22 @@ window.addEventListener("DOMContentLoaded", () => {
   $("tabs").innerHTML = TABS.map(([k, label]) =>
     `<button class="tab ${k === "overview" ? "active" : ""}" data-tab="${k}">${label}</button>`).join("");
   document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
-  $("preset").innerHTML = Object.entries(PRESETS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
-  $("preset").addEventListener("change", (e) => loadPreset(e.target.value));
-  $("task-select").innerHTML = LAYOUT ? "" : "";
   $("btn-start").addEventListener("click", startSession);
   $("btn-stop").addEventListener("click", stopSession);
   $("btn-reset").addEventListener("click", resetSession);
   $("btn-alarm").addEventListener("click", manualAlarm);
-  $("btn-path").addEventListener("click", () => { replanPath(); drawPath(); });
   ["trend-dev", "trend-sensor", "trend-win"].forEach((id) => $(id).addEventListener("change", drawTrend));
   Promise.all([fetchJson("Output_Data/layout.json"), fetchJson("Output_Data/schedule_result.json"),
     fetchJson("Output_Data/fasteners.json"), fetchJson("Output_Data/verify_report.json")])
     .then(([l, s, f, v]) => {
       LAYOUT = l; SCHED = s; FAST = f; VERIFY = v;
-      $("task-select").innerHTML = l.journey.map((j) => `<option>${j}</option>`).join("");
-  document.querySelectorAll("#pipebar .st").forEach((b) =>
-    b.addEventListener("click", () => switchTab(b.dataset.t)));
-  $("path-cv").addEventListener("click", (e) => {
-    if (!LAYOUT) return;
-    const g = LAYOUT.grid;
-    const sx = $("path-cv").width / (g.cols * g.cell);
-    const sy = $("path-cv").height / (g.rows * g.cell);
-    const x = e.offsetX / sx + g.origin[0];
-    const y = e.offsetY / sy + g.origin[1];
-    const wp = Object.entries(LAYOUT.waypoints).find(([n, p]) => Math.hypot(p[0] - x, p[1] - y) < 25);
-    if (wp) { openCadPopup(wp[0], PKG_STATIONS[wp[0]] || PKG_WORKSHOP); return; }
-    const map = { CNC加工: "gb3", 装配区: "gb1", 原料库: "gb2", 充电桩: "gb4", 成品库: "gb5" };
-    const z = LAYOUT.zones.find((z) => x >= z.rect[0] && x <= z.rect[2] && y >= z.rect[1] && y <= z.rect[3]);
-    if (z && map[z.name]) switchTab(map[z.name]);
-  });
+      document.querySelectorAll("#pipebar .st").forEach((b) =>
+        b.addEventListener("click", () => switchTab(b.dataset.t)));
       buildDevices();
       agv = { x: l.waypoints[l.journey[0]][0], y: l.waypoints[l.journey[0]][1], path: [], pi: 0, journey: 0 };
       replanPath();
       renderStatus(); renderOverview(); renderDevs(); renderLog();
-      loadPreset("default"); renderFasteners();
+      fetchCalcDefault();
     });
   connectMqtt();
 });
