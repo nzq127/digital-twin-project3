@@ -58,8 +58,8 @@
   },
   "housing": {
     "L": 250,
-    "W": 234,
-    "H": 234,
+    "W": 230,
+    "H": 350,
     "wall": 12,
     "centerHole": 25.0,
     "boltHoles": {
@@ -106,9 +106,9 @@
     },
     {
       "ruleId": "D06",
-      "name": "箱体包住大齿轮齿顶圆",
-      "expected": "L-2*wall>=da2",
-      "actual": 226,
+      "name": "箱体包络齿轮组(轴向/竖直/深度)",
+      "expected": "L,H,W-2wall 足够",
+      "actual": "L250 H350 W230",
       "passed": true
     },
     {
@@ -201,7 +201,7 @@
     },
     {
       "name": "箱体座",
-      "spec": "250×234×234 壁厚12",
+      "spec": "250×230×350 壁厚12",
       "qty": 1,
       "material": "HT200",
       "unitMass": 0.011,
@@ -212,14 +212,14 @@
     },
     {
       "name": "箱体盖",
-      "spec": "250×234 壁厚12",
+      "spec": "250×230 壁厚12",
       "qty": 1,
       "material": "HT200",
-      "unitMass": 0.006,
+      "unitMass": 0.005,
       "process": "铣削→镗孔→质检",
       "source": "自制",
       "itemNo": 6,
-      "totalMass": 0.006
+      "totalMass": 0.005
     },
     {
       "name": "轴端法兰盘",

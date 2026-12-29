@@ -96,12 +96,12 @@ def calc_train(order):
     # 法兰：轴端法兰盘 + 箱体接合法兰
     flange = {"outerD": bore + 40, "boltCircle": bore + 24,
               "boltHoles": 6, "boltD": 8, "thickness": 12}
-    # 箱体派生：包住大齿轮齿顶圆 + 壁厚 + 间隙（不贴合不穿出）
+    # 箱体派生：轴向包齿宽+轴承座、竖直包两齿轮叠置 a+da2、深度包大齿轮
     wall = max(8, round(m * 4))
     housing = {
         "L": round(wheel["da"] + 2 * wall + 40),
-        "W": round(wheel["da"] + 2 * wall + 24),
-        "H": round(wheel["da"] + 2 * wall + 24),
+        "W": round(wheel["da"] + 2 * wall + 20),
+        "H": round(a + wheel["da"] + 2 * wall + 20),
         "wall": wall,
         "centerHole": bore,
         "boltHoles": {"count": 4, "diameter": 8},
@@ -147,8 +147,11 @@ def design_rules(order, pinion, wheel, housing, brg, flange, a):
     add("D04", "齿数为正", "faceWidth>0", order["faceWidth"], order["faceWidth"] > 0)
     add("D05", "中心距公式一致", "a=m(z1+z2)/2", a,
         abs(a - order["module"] * (order["z1"] + order["z2"]) / 2) < 1e-9)
-    add("D06", "箱体包住大齿轮齿顶圆", "L-2*wall>=da2", housing["L"] - 2 * housing["wall"],
-        housing["L"] - 2 * housing["wall"] >= wheel["da"])
+    enc_ok = (housing["L"] - 2 * housing["wall"] >= wheel["da"]
+              and housing["H"] - 2 * housing["wall"] >= a + wheel["da"]
+              and housing["W"] - 2 * housing["wall"] >= wheel["da"])
+    add("D06", "箱体包络齿轮组(轴向/竖直/深度)", "L,H,W-2wall 足够",
+        "L%d H%d W%d" % (housing["L"], housing["H"], housing["W"]), enc_ok)
     add("D07", "轴孔小于齿根圆", "bore<df", order["bore"], order["bore"] < pinion["df"])
     add("D08", "键槽宽小于孔径", "keyway.width<bore",
         (order.get("keyway") or {}).get("width", 0),

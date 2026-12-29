@@ -3,23 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>G1 分支 demo · 齿轮箱交互（爆炸视图 + 参数台 + 几何校验）</title>
+<title>G1 分支 demo · 齿轮箱交互 v2（可改参数 + 参数化 DXF + 2D/3D 交换查看）</title>
 <link rel="stylesheet" href="css/style.css">
 <style>
   .gwrap { max-width: 1500px; margin: 0 auto; padding: 14px 20px 40px; }
-  .ggrid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; }
+  .ggrid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; }
   @media (max-width: 1000px) { .ggrid { grid-template-columns: 1fr; } }
-  #cv3d { height: 460px; background: #0e1622; border: 1px solid var(--line); border-radius: 8px; }
-  .rowctrl { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
-  input[type=range] { width: 220px; }
-  .pv img { width: 100%; background: #fff; border-radius: 8px; }
+  #cv3d { height: 430px; background: #0e1622; border: 1px solid var(--line); border-radius: 8px; }
+  canvas.c2d { width: 100%; background: #0e1622; border: 1px solid var(--line); border-radius: 8px; }
+  .form { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .form label { font-size: 12px; color: var(--muted); display: block; }
+  .form input { width: 100%; background: #0f172a; color: var(--text); border: 1px solid var(--line);
+    border-radius: 6px; padding: 6px; font-size: 13px; }
+  .vis { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; font-size: 12.5px; }
+  .vis label { display: flex; gap: 4px; align-items: center; color: var(--muted); }
+  #err { color: var(--err); font-size: 12.5px; min-height: 18px; }
 </style>
 </head>
 <body>
 <header>
   <div>
-    <h1>G1 分支 demo · 齿轮箱交互</h1>
-    <div class="sub">爆炸视图（装配轴线分解）· 预设参数台 · 几何校验/干涉检查 · 12 条设计规则 · DXF 下载</div>
+    <h1>G1 分支 demo · 齿轮箱交互 v2</h1>
+    <div class="sub">参数台可编辑 → 3D 立体/2D 图/规则/BOM/DXF 全部实时重算 · 箱体随齿轮参数包络变化 · 3D 可交换查看（部件显隐/爆炸/旋转）</div>
   </div>
   <label class="f">预设 <select id="preset"></select></label>
   <a class="badge" href="index.html" style="text-decoration:none">← 主控制台</a>
@@ -27,27 +32,61 @@
 <div class="gwrap">
   <div class="ggrid">
     <div class="panel">
-      <h2>三维装配 · 爆炸视图</h2>
-      <div class="rowctrl">
-        <label class="f">爆炸程度 <input id="explode" type="range" min="0" max="100" value="0"></label>
+      <h2>3D 立体（可交换查看）</h2>
+      <div class="rowctrl" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+        <label class="f">爆炸程度 <input id="explode" type="range" min="0" max="100" value="0" style="width:180px"></label>
         <button id="spin" class="primary">齿轮旋转：开</button>
         <button id="cam">复位视角</button>
       </div>
       <div id="cv3d"></div>
-      <div class="muted" style="margin-top:8px">左键旋转 · 右键平移 · 滚轮缩放 · 滑杆=零件沿装配轴线分解（H56 爆炸图口径）</div>
+      <div class="vis">
+        <label><input type="checkbox" data-vis id="vis-housing" checked>箱体</label>
+        <label><input type="checkbox" data-vis id="vis-gearP" checked>小齿轮</label>
+        <label><input type="checkbox" data-vis id="vis-gearW" checked>大齿轮</label>
+        <label><input type="checkbox" data-vis id="vis-shafts" checked>轴系</label>
+        <label><input type="checkbox" data-vis id="vis-bearings" checked>轴承</label>
+        <label><input type="checkbox" data-vis id="vis-flanges" checked>法兰</label>
+      </div>
     </div>
     <div class="panel">
-      <h2>参数台（当前预设）</h2>
-      <div class="kpis" id="kpis"></div>
-      <h2 style="margin-top:14px">二维图（切换查看 + 下载 DXF）</h2>
-      <div class="rowctrl"><select id="dwg">
-        <option value="gearbox_asm">装配图</option><option value="part_gear">齿轮零件图</option>
-        <option value="part_shaft">轴零件图</option><option value="part_bearing">轴承零件图</option>
-        <option value="part_flange">法兰零件图</option><option value="part_housing">箱体零件图</option>
-        <option value="gearbox_3d">三维模型图</option>
-      </select></div>
-      <div class="pv"><img id="pv" alt="drawing"></div>
-      <div class="dl" id="dl"></div>
+      <h2>参数台（可编辑）</h2>
+      <div class="form">
+        <label>模数 m <input id="f-m" type="number" step="0.5" min="1"></label>
+        <label>齿数 z1 <input id="f-z1" type="number" min="12"></label>
+        <label>齿数 z2 <input id="f-z2" type="number" min="12"></label>
+        <label>齿宽 <input id="f-fw" type="number" min="4"></label>
+        <label>孔径 <input id="f-bore" type="number" min="8"></label>
+        <label>键槽宽 <input id="f-kw" type="number" step="0.5"></label>
+        <label>键槽深 <input id="f-kd" type="number" step="0.1"></label>
+        <label>功率 kW <input id="f-p" type="number" step="0.25"></label>
+        <label>转速 r/min <input id="f-rpm" type="number"></label>
+        <label>数量 <input id="f-q" type="number" min="1"></label>
+        <button id="btn-calc" class="primary">重新计算</button>
+      </div>
+      <div id="err"></div>
+      <div class="kpis" id="kpis" style="margin-top:8px"></div>
+    </div>
+  </div>
+  <div class="ggrid">
+    <div class="panel">
+      <h2>2D 装配图（实时，随参数变）</h2>
+      <canvas id="asm2d" class="c2d" height="420"></canvas>
+      <div class="dl"><a id="dl-dxf" href="#" download="gearbox_asm.dxf">下载当前参数 DXF（AutoCAD 可打开）</a></div>
+    </div>
+    <div class="panel">
+      <h2>2D 零件图（切换查看）</h2>
+      <div class="rowctrl" style="display:flex;gap:10px;margin-bottom:8px">
+        <select id="partsel">
+          <option value="gear">齿轮零件图</option><option value="shaft">轴零件图</option>
+          <option value="bearing">轴承零件图</option><option value="flange">法兰零件图</option>
+          <option value="housing">箱体零件图</option>
+        </select>
+      </div>
+      <canvas id="part2d" class="c2d" height="260"></canvas>
+      <div class="dl">
+        <a href="CAD_Models/presets/default/gearbox_asm.dxf" download="preset_default_asm.dxf">预置装配 DXF</a>
+        <a href="CAD_Models/presets/default/gearbox_3d.dxf" download="preset_default_3d.dxf">预置三维 DXF</a>
+      </div>
     </div>
   </div>
   <div class="ggrid">
@@ -64,6 +103,7 @@
 </div>
 <script src="js/three.min.js"></script>
 <script src="js/OrbitControls.js"></script>
+<script src="js/gearcalc.js"></script>
 <script src="js/gearbox_demo.js"></script>
 </body>
 </html>

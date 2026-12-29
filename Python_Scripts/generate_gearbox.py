@@ -173,7 +173,9 @@ def build_assembly(res, preset):
     rrect(msp, 0, 0, L, H, h["cornerR"], "HOUSING")
     rrect(msp, 0, 0, L - 2 * wall, H - 2 * wall, max(h["cornerR"] - wall, 1), "HOUSING")
     xb = L / 2 - wall / 2
-    for sx in (xb, -xb):
+    fw = res["pinion"]["faceWidth"]
+    xb_in = fw / 2 + brg["width"] / 2 + 8
+    for sx in (L / 2, -L / 2):
         for yc in (yc_p, yc_w):
             msp.add_circle((sx, yc), brg["outerD"] / 2, dxfattribs={"layer": "HOUSING"})
 
@@ -182,7 +184,7 @@ def build_assembly(res, preset):
     shaft_draw(msp, yc_p, res, "input", preset["keyway"])
     shaft_draw(msp, yc_w, res, "output", preset["keyway"])
 
-    for sx in (xb, -xb):
+    for sx in (xb_in, -xb_in):
         bearing_draw(msp, sx, yc_p, brg)
         bearing_draw(msp, sx, yc_w, brg)
     xl_in = res["shafts"]["input"]["length"] / 2
@@ -217,7 +219,7 @@ def build_assembly(res, preset):
     balloon(msp, 0, -H / 2 + wall / 2, L / 2 + 30, -H / 2 - 10, idx.get("箱体座", 5))
     balloon(msp, 0, H / 2 - wall / 2, L / 2 + 30, H / 2 + 30, idx.get("箱体盖", 6))
     balloon(msp, xl_in - 7, yc_p, L / 2 + 30, yc_p + 40, idx.get("轴端法兰盘", 7))
-    balloon(msp, xb, yc_p, L / 2 + 30, yc_p + 20, idx.get("滚动轴承", 8))
+    balloon(msp, xb_in, yc_p, L / 2 + 30, yc_p + 20, idx.get("滚动轴承", 8))
     balloon(msp, bolt_pos[0][0], bolt_pos[0][1], L / 2 + 30, H / 2 + 10, idx.get("六角螺栓", 9))
 
     bom_table(msp, res, L / 2 + 60, H / 2 + 60)
@@ -312,7 +314,8 @@ def build_3d(res, preset):
         for x0, x1, d in shaft_segments(res, key):
             prism(msp, ngon(d / 2, 10, yc, 0), "x", x0, x1, "SHAFT")
     xb = h["L"] / 2 - h["wall"] / 2
-    for sx in (xb, -xb):
+    xb_in = res["pinion"]["faceWidth"] / 2 + res["bearings"]["width"] / 2 + 8
+    for sx in (xb_in, -xb_in):
         for yc in (yc_p, yc_w):
             tube3d(msp, res["bearings"]["outerD"] / 2, res["bearings"]["innerD"] / 2,
                    "x", sx - res["bearings"]["width"] / 2, sx + res["bearings"]["width"] / 2,
@@ -406,7 +409,7 @@ def build_part_housing(res, preset):
     doc, msp = part_doc("箱体零件图 · 正视 + 侧视")
     h = res["housing"]
     rrect(msp, -90, 0, h["L"], h["H"], h["cornerR"], "HOUSING")
-    xb = h["L"] / 2 - h["wall"] / 2
+    xb = h["L"] / 2 - h["wall"] - res["bearings"]["outerD"] / 2 - 2
     a = res["centerDistance"]
     for sx in (xb, -xb):
         for yc in (a / 2, -a / 2):

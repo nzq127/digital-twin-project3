@@ -58,8 +58,8 @@
   },
   "housing": {
     "L": 204,
-    "W": 188,
-    "H": 188,
+    "W": 184,
+    "H": 280,
     "wall": 8,
     "centerHole": 20.0,
     "boltHoles": {
@@ -106,9 +106,9 @@
     },
     {
       "ruleId": "D06",
-      "name": "箱体包住大齿轮齿顶圆",
-      "expected": "L-2*wall>=da2",
-      "actual": 188,
+      "name": "箱体包络齿轮组(轴向/竖直/深度)",
+      "expected": "L,H,W-2wall 足够",
+      "actual": "L204 H280 W184",
       "passed": true
     },
     {
@@ -201,7 +201,7 @@
     },
     {
       "name": "箱体座",
-      "spec": "204×188×188 壁厚8",
+      "spec": "204×184×280 壁厚8",
       "qty": 1,
       "material": "HT200",
       "unitMass": 0.005,
@@ -212,7 +212,7 @@
     },
     {
       "name": "箱体盖",
-      "spec": "204×188 壁厚8",
+      "spec": "204×184 壁厚8",
       "qty": 1,
       "material": "HT200",
       "unitMass": 0.002,
