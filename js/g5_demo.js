@@ -66,7 +66,6 @@ function build() {
     stations[m] = grp;
     const sp = chipLabel(m, "#fdba74");
     sp.position.set(bx + 1.2, 2.2, 1.6);
-    sp.userData.pkg = PKG_GEARBOX;
     sp.userData.title = m;
     g5chips.push(sp);
     scene.add(sp);
@@ -88,7 +87,6 @@ function build() {
     nodes[id] = grp;
     const sp = chipLabel(label, "#e6edf7");
     sp.position.set(x + 1.2, 2.2, z + 1.6);
-    sp.userData.pkg = PKG_WORKSHOP;
     sp.userData.title = label;
     g5chips.push(sp);
     scene.add(sp);

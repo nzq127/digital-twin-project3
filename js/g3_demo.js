@@ -125,7 +125,6 @@ function build3d() {
     scene.add(lamp);
     const sp = chipLabel(m, "#fbbf24");
     sp.position.set(px(x) + 1.4, 2.2, pz(y) + 1.4);
-    sp.userData.pkg = PKG_GEARBOX;
     sp.userData.title = m;
     g3chips.push(sp);
     scene.add(sp);
