@@ -61,6 +61,7 @@
       <button id="btn-path">刷新路径</button>
     </div>
     <canvas id="path-cv" height="360"></canvas>
+    <div class="muted" style="margin-top:6px">点击分区跳分支 demo：CNC加工→G3 · 装配区→G1 · 原料库→G2 · 充电桩→G4 · 成品库→G5</div>
     <div id="path-detail" class="muted" style="margin-top:8px"></div>
   </div>
 
@@ -118,6 +119,35 @@
     <h2>团队分工（5 人 · 一人一岗）</h2>
     <div class="roles" id="roles"></div>
   </div>
+  <div class="panel" id="p-gb1" style="display:none">
+    <h2>G1 齿轮箱交互（内嵌分支 demo）</h2>
+    <iframe class="demo" data-src="gearbox.html" title="G1"></iframe>
+  </div>
+  <div class="panel" id="p-gb2" style="display:none">
+    <h2>G2 数据管道 3D（内嵌分支 demo）</h2>
+    <iframe class="demo" data-src="g2.html" title="G2"></iframe>
+  </div>
+  <div class="panel" id="p-gb3" style="display:none">
+    <h2>G3 A* 排产 3D（内嵌分支 demo）</h2>
+    <iframe class="demo" data-src="g3.html" title="G3"></iframe>
+  </div>
+  <div class="panel" id="p-gb4" style="display:none">
+    <h2>G4 MQTT 3D（内嵌分支 demo）</h2>
+    <iframe class="demo" data-src="g4.html" title="G4"></iframe>
+  </div>
+  <div class="panel" id="p-gb5" style="display:none">
+    <h2>G5 全链路 3D（内嵌分支 demo）</h2>
+    <iframe class="demo" data-src="g5.html" title="G5"></iframe>
+  </div>
+</div>
+<div id="pipebar">
+  <span class="lbl">全链路管道：</span>
+  <button class="st" data-t="gb5">订单</button>→
+  <button class="st" data-t="gb1">参数化</button>→
+  <button class="st" data-t="gb3">排产</button>→
+  <button class="st" data-t="gb2">执行</button>→
+  <button class="st" data-t="gb4">遥测</button>→
+  <button class="st" data-t="overview">仪表板</button>
 </div>
 
 <script src="js/mqtt.min.js"></script>

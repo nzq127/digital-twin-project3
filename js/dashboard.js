@@ -1,7 +1,10 @@
 /* 项目三交互控制台：会话仿真 + Dijkstra 场内路径 + A* 工艺路线 + 项目二参数台 + 项目一紧固件库 */
 const TABS = [
   ["overview", "概览与设备状态"], ["paths", "任务与路径"], ["trends", "传感器趋势"],
-  ["alarms", "告警与重规划日志"], ["gearbox", "齿轮箱参数台(项目二)"], ["fasteners", "紧固件库(项目一)"],
+  ["alarms", "告警与重规划日志"],
+  ["gb1", "G1 齿轮箱(内嵌)"], ["gb2", "G2 数据管道(内嵌)"], ["gb3", "G3 A*排产(内嵌)"],
+  ["gb4", "G4 MQTT(内嵌)"], ["gb5", "G5 全链路(内嵌)"],
+  ["gearbox", "齿轮箱参数台(项目二)"], ["fasteners", "紧固件库(项目一)"],
   ["astar", "A* 工艺路线/加工顺序"], ["verify", "验证证据"], ["roles", "团队分工"],
 ];
 const PRESETS = {
@@ -355,6 +358,8 @@ function switchTab(name) {
   activeTab = name;
   document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
   for (const t of TABS) $("p-" + t[0]).style.display = t[0] === name ? "block" : "none";
+  const fr = $("p-" + name).querySelector("iframe.demo");
+  if (fr && !fr.getAttribute("src")) fr.src = fr.dataset.src;
   if (name === "paths") drawPath();
   if (name === "trends") drawTrend();
   if (name === "astar") renderAstar();
@@ -416,6 +421,19 @@ window.addEventListener("DOMContentLoaded", () => {
     .then(([l, s, f, v]) => {
       LAYOUT = l; SCHED = s; FAST = f; VERIFY = v;
       $("task-select").innerHTML = l.journey.map((j) => `<option>${j}</option>`).join("");
+  document.querySelectorAll("#pipebar .st").forEach((b) =>
+    b.addEventListener("click", () => switchTab(b.dataset.t)));
+  $("path-cv").addEventListener("click", (e) => {
+    if (!LAYOUT) return;
+    const g = LAYOUT.grid;
+    const sx = $("path-cv").width / (g.cols * g.cell);
+    const sy = $("path-cv").height / (g.rows * g.cell);
+    const x = e.offsetX / sx + g.origin[0];
+    const y = e.offsetY / sy + g.origin[1];
+    const map = { CNC加工: "gb3", 装配区: "gb1", 原料库: "gb2", 充电桩: "gb4", 成品库: "gb5" };
+    const z = LAYOUT.zones.find((z) => x >= z.rect[0] && x <= z.rect[2] && y >= z.rect[1] && y <= z.rect[3]);
+    if (z && map[z.name]) switchTab(map[z.name]);
+  });
       buildDevices();
       agv = { x: l.waypoints[l.journey[0]][0], y: l.waypoints[l.journey[0]][1], path: [], pi: 0, journey: 0 };
       replanPath();
