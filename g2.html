@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G2 分支 demo · 数据管道透视（DXF→CSV→栅格→waypoints）</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .gwrap { max-width: 1400px; margin: 0 auto; padding: 14px 20px 40px; }
+  .stages { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .stg { padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer;
+    background: var(--card); font-size: 13px; }
+  .stg.active { background: #1f6feb; border-color: #1f6feb; }
+  #heat { width: 100%; background: #0e1622; border: 1px solid var(--line); border-radius: 8px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 1000px) { .two { grid-template-columns: 1fr; } }
+  .tbl { max-height: 300px; overflow: auto; }
+  #cellinfo { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>G2 分支 demo · 数据管道透视</h1>
+    <div class="sub">DXF → CSV → 栅格化 → waypoints/journey 四阶段回放 · 栅格热力图 · 点击单元格查坐标与归属</div>
+  </div>
+  <a class="badge" href="index.html" style="text-decoration:none">← 主控制台</a>
+</header>
+<div class="gwrap">
+  <div class="stages" id="stages"></div>
+  <div class="two">
+    <div class="panel">
+      <h2 id="stage-title">阶段 1 · DXF 源</h2>
+      <div id="stage-body"></div>
+    </div>
+    <div class="panel">
+      <h2>栅格热力图（点击单元格查归属）</h2>
+      <canvas id="heat" height="300"></canvas>
+      <div id="cellinfo" style="margin-top:10px">点击栅格查看：坐标 / 单元索引 / 归属（分区·障碍·waypoint）</div>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>契约与质检</h2>
+    <div id="contract"></div>
+  </div>
+</div>
+<script src="js/g2_demo.js"></script>
+</body>
+</html>
