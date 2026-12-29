@@ -1,0 +1,20 @@
+{
+  "label": "高速 · m1.5 z18/z45 i=2.5 a=47.25",
+  "orderId": "GB-2026-003",
+  "module": 1.5,
+  "z1": 18,
+  "z2": 45,
+  "faceWidth": 16,
+  "bore": 15,
+  "keyway": {
+    "width": 5,
+    "depth": 2.5
+  },
+  "inputPowerKw": 0.75,
+  "inputRpm": 1440,
+  "quantity": 1,
+  "_keyway": {
+    "width": 5,
+    "depth": 2.5
+  }
+}

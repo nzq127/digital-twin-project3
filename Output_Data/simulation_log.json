@@ -1,0 +1,207 @@
+[
+  {
+    "ts": 1798531859.198,
+    "topic": "factory/gearbox/order",
+    "payload": {
+      "orderId": "GB-2026-001",
+      "m": 2.0,
+      "z1": 24,
+      "z2": 72,
+      "ratio": 3.0,
+      "a": 96.0
+    }
+  },
+  {
+    "ts": 1798531859.198,
+    "topic": "factory/workshop/telemetry",
+    "payload": {
+      "stage": "取料_原料库",
+      "pos": [
+        -300.0,
+        60.0
+      ]
+    }
+  },
+  {
+    "ts": 1798531859.198,
+    "topic": "factory/workshop/telemetry",
+    "payload": {
+      "stage": "上料_CNC",
+      "pos": [
+        -80.0,
+        80.0
+      ]
+    }
+  },
+  {
+    "ts": 1798531859.198,
+    "topic": "factory/workshop/telemetry",
+    "payload": {
+      "stage": "加工_CNC",
+      "pos": [
+        0.0,
+        0.0
+      ]
+    }
+  },
+  {
+    "ts": 1798531859.198,
+    "topic": "factory/workshop/telemetry",
+    "payload": {
+      "stage": "合装_装配区",
+      "pos": [
+        290.0,
+        80.0
+      ]
+    }
+  },
+  {
+    "ts": 1798531859.198,
+    "topic": "factory/workshop/telemetry",
+    "payload": {
+      "stage": "入库_成品库",
+      "pos": [
+        580.0,
+        60.0
+      ]
+    }
+  },
+  {
+    "ts": 1798531859.198,
+    "topic": "factory/workshop/telemetry",
+    "payload": {
+      "stage": "充电_充电桩",
+      "pos": [
+        810.0,
+        0.0
+      ]
+    }
+  },
+  {
+    "ts": 1798531859.198,
+    "topic": "factory/workshop/telemetry",
+    "payload": {
+      "task": "receive",
+      "machine": "领料台",
+      "start": 0.0,
+      "end": 0.5
+    }
+  },
+  {
+    "ts": 1798531859.198,
+    "topic": "factory/workshop/telemetry",
+    "payload": {
+      "task": "turn_shaft_in",
+      "machine": "CNC",
+      "start": 0.0,
+      "end": 3.0
+    }
+  },
+  {
+    "ts": 1798531859.198,
+    "topic": "factory/workshop/telemetry",
+    "payload": {
+      "task": "hob_gear",
+      "machine": "滚齿机",
+      "start": 0.0,
+      "end": 4.0
+    }
+  },
+  {
+    "ts": 1798531859.198,
+    "topic": "factory/workshop/telemetry",
+    "payload": {
+      "task": "qc_gear",
+      "machine": "质检台",
+      "start": 4.0,
+      "end": 5.0
+    }
+  },
+  {
+    "ts": 1798531859.198,
+    "topic": "factory/workshop/telemetry",
+    "payload": {
+      "task": "turn_shaft_out",
+      "machine": "CNC",
+      "start": 3.0,
+      "end": 6.0
+    }
+  },
+  {
+    "ts": 1798531859.198,
+    "topic": "factory/workshop/telemetry",
+    "payload": {
+      "task": "qc_shaft",
+      "machine": "质检台",
+      "start": 6.0,
+      "end": 7.5
+    }
+  },
+  {
+    "ts": 1798531859.198,
+    "topic": "factory/workshop/telemetry",
+    "payload": {
+      "task": "mill_housing",
+      "machine": "CNC",
+      "start": 6.0,
+      "end": 11.0
+    }
+  },
+  {
+    "ts": 1798531859.198,
+    "topic": "factory/workshop/telemetry",
+    "payload": {
+      "task": "qc_housing",
+      "machine": "质检台",
+      "start": 11.0,
+      "end": 12.5
+    }
+  },
+  {
+    "ts": 1798531859.198,
+    "topic": "factory/workshop/telemetry",
+    "payload": {
+      "task": "assemble",
+      "machine": "装配台",
+      "start": 12.5,
+      "end": 16.5
+    }
+  },
+  {
+    "ts": 1798531859.198,
+    "topic": "factory/workshop/telemetry",
+    "payload": {
+      "task": "store",
+      "machine": "成品库",
+      "start": 16.5,
+      "end": 17.5
+    }
+  },
+  {
+    "ts": 1798531859.198,
+    "topic": "factory/workshop/telemetry",
+    "payload": {
+      "task": "charge",
+      "machine": "充电桩",
+      "start": 17.5,
+      "end": 18.0
+    }
+  },
+  {
+    "ts": 1798531859.198,
+    "topic": "factory/gearbox/temp",
+    "payload": {
+      "bearing": "front",
+      "tempC": 84.0,
+      "alarm": true
+    }
+  },
+  {
+    "ts": 1798531859.198,
+    "topic": "factory/workshop/cmd",
+    "payload": {
+      "cmd": "replan",
+      "reason": "bearing_overtemp"
+    }
+  }
+]

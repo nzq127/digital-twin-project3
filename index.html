@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>项目三 · 数字孪生车间路径规划（整合项目一紧固件库 + 项目二齿轮箱）</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>数字孪生车间 · 路径规划仪表板</h1>
+    <div class="sub">项目三 = 车间决策路径(A*) + 项目二齿轮箱参数化 + 项目一紧固件库 · MQTT 遥测/指令 · ezdxf DXF-first</div>
+  </div>
+  <label>齿轮箱预设
+    <select id="preset"></select>
+  </label>
+  <span id="mqtt-badge" class="badge">MQTT：连接中…</span>
+</header>
+<main>
+  <section class="card wide">
+    <h2>车间布局与 AGV 决策路径（取料→上料→加工→合装→入库→充电）</h2>
+    <canvas id="workshop"></canvas>
+  </section>
+  <section class="card">
+    <h2>齿轮箱参数台（项目二 · 得分重点）</h2>
+    <div class="kpis" id="kpis"></div>
+    <div id="bom"></div>
+    <div class="dl" id="dl"></div>
+  </section>
+  <section class="card">
+    <h2>排产甘特（A* 状态搜索）</h2>
+    <div id="gantt"></div>
+  </section>
+  <section class="card">
+    <h2>二维装配图预览（当前预设）</h2>
+    <div class="preview"><img id="pv-asm" alt="gearbox assembly"></div>
+  </section>
+  <section class="card">
+    <h2>三维模型预览（下载 DXF 可在 AutoCAD 打开）</h2>
+    <div class="preview"><img id="pv-3d" alt="gearbox 3d"></div>
+  </section>
+  <section class="card wide">
+    <h2>紧固件块库（项目一 · 五朝向）</h2>
+    <div class="preview"><img id="pv-fb" alt="fastener blocks"></div>
+    <div id="fb-table"></div>
+  </section>
+  <section class="card wide">
+    <h2>遥测/告警日志（MQTT 在线或本地回退回放）</h2>
+    <div id="log"></div>
+  </section>
+</main>
+<script src="js/mqtt.min.js"></script>
+<script src="js/dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+{
+  "allOk": true,
+  "reports": [
+    {
+      "file": "CAD_Models\\workshop.dxf",
+      "layers": 10,
+      "closedPolylines": 14,
+      "inserts": 0,
+      "faces3d": 0,
+      "blocks": [
+        "_ARCHTICK",
+        "_CLOSEDFILLED",
+        "_CLOSEDBLANK"
+      ],
+      "missingLayers": [],
+      "ok": true
+    },
+    {
+      "file": "CAD_Models\\fastener_blocks.dxf",
+      "layers": 5,
+      "closedPolylines": 0,
+      "inserts": 15,
+      "faces3d": 0,
+      "blocks": [
+        "_ARCHTICK",
+        "_CLOSEDFILLED",
+        "_CLOSEDBLANK",
+        "BOLT_M8x30_SIDE",
+        "BOLT_M8x30_END",
+        "NUT_M8_SIDE",
+        "NUT_M8_END",
+        "WASHER_8_SIDE",
+        "WASHER_8_END"
+      ],
+      "missingLayers": [],
+      "ok": true,
+      "blockCount": 9,
+      "orientations": 15
+    },
+    {
+      "file": "CAD_Models\\presets\\default\\gearbox_asm.dxf",
+      "layers": 13,
+      "closedPolylines": 16,
+      "inserts": 4,
+      "faces3d": 0,
+      "blocks": [
+        "_ARCHTICK",
+        "_CLOSEDFILLED",
+        "_CLOSEDBLANK",
+        "BOLT_M8x30_SIDE",
+        "BOLT_M8x30_END",
+        "NUT_M8_SIDE",
+        "NUT_M8_END",
+        "WASHER_8_SIDE",
+        "WASHER_8_END"
+      ],
+      "missingLayers": [],
+      "ok": true,
+      "preset": "default",
+      "faces3dModel": 870
+    },
+    {
+      "file": "CAD_Models\\presets\\default\\gearbox_3d.dxf",
+      "layers": 13,
+      "closedPolylines": 0,
+      "inserts": 0,
+      "faces3d": 870,
+      "blocks": [
+        "_ARCHTICK",
+        "_CLOSEDFILLED",
+        "_CLOSEDBLANK"
+      ],
+      "missingLayers": [],
+      "ok": true
+    },
+    {
+      "file": "CAD_Models\\presets\\fast\\gearbox_asm.dxf",
+      "layers": 13,
+      "closedPolylines": 16,
+      "inserts": 4,
+      "faces3d": 0,
+      "blocks": [
+        "_ARCHTICK",
+        "_CLOSEDFILLED",
+        "_CLOSEDBLANK",
+        "BOLT_M8x30_SIDE",
+        "BOLT_M8x30_END",
+        "NUT_M8_SIDE",
+        "NUT_M8_END",
+        "WASHER_8_SIDE",
+        "WASHER_8_END"
+      ],
+      "missingLayers": [],
+      "ok": true,
+      "preset": "fast",
+      "faces3dModel": 870
+    },
+    {
+      "file": "CAD_Models\\presets\\fast\\gearbox_3d.dxf",
+      "layers": 13,
+      "closedPolylines": 0,
+      "inserts": 0,
+      "faces3d": 870,
+      "blocks": [
+        "_ARCHTICK",
+        "_CLOSEDFILLED",
+        "_CLOSEDBLANK"
+      ],
+      "missingLayers": [],
+      "ok": true
+    },
+    {
+      "file": "CAD_Models\\presets\\heavy\\gearbox_asm.dxf",
+      "layers": 13,
+      "closedPolylines": 16,
+      "inserts": 4,
+      "faces3d": 0,
+      "blocks": [
+        "_ARCHTICK",
+        "_CLOSEDFILLED",
+        "_CLOSEDBLANK",
+        "BOLT_M8x30_SIDE",
+        "BOLT_M8x30_END",
+        "NUT_M8_SIDE",
+        "NUT_M8_END",
+        "WASHER_8_SIDE",
+        "WASHER_8_END"
+      ],
+      "missingLayers": [],
+      "ok": true,
+      "preset": "heavy",
+      "faces3dModel": 870
+    },
+    {
+      "file": "CAD_Models\\presets\\heavy\\gearbox_3d.dxf",
+      "layers": 13,
+      "closedPolylines": 0,
+      "inserts": 0,
+      "faces3d": 870,
+      "blocks": [
+        "_ARCHTICK",
+        "_CLOSEDFILLED",
+        "_CLOSEDBLANK"
+      ],
+      "missingLayers": [],
+      "ok": true
+    }
+  ]
+}

@@ -1,0 +1,278 @@
+{
+  "makespan": 18.0,
+  "baselineMakespan": 25.0,
+  "improvementPct": 28.0,
+  "expandedStates": 404,
+  "steps": [
+    {
+      "id": "receive",
+      "name": "紧固件标准件领料",
+      "machine": "领料台",
+      "dur": 0.5,
+      "start": 0.0,
+      "end": 0.5
+    },
+    {
+      "id": "turn_shaft_in",
+      "name": "输入轴车削铣键槽",
+      "machine": "CNC",
+      "dur": 3.0,
+      "start": 0.0,
+      "end": 3.0
+    },
+    {
+      "id": "hob_gear",
+      "name": "齿轮滚齿",
+      "machine": "滚齿机",
+      "dur": 4.0,
+      "start": 0.0,
+      "end": 4.0
+    },
+    {
+      "id": "qc_gear",
+      "name": "齿轮质检",
+      "machine": "质检台",
+      "dur": 1.0,
+      "start": 4.0,
+      "end": 5.0
+    },
+    {
+      "id": "turn_shaft_out",
+      "name": "输出轴车削铣键槽",
+      "machine": "CNC",
+      "dur": 3.0,
+      "start": 3.0,
+      "end": 6.0
+    },
+    {
+      "id": "qc_shaft",
+      "name": "轴质检",
+      "machine": "质检台",
+      "dur": 1.5,
+      "start": 6.0,
+      "end": 7.5
+    },
+    {
+      "id": "mill_housing",
+      "name": "箱体铣削镗孔",
+      "machine": "CNC",
+      "dur": 5.0,
+      "start": 6.0,
+      "end": 11.0
+    },
+    {
+      "id": "qc_housing",
+      "name": "箱体质检",
+      "machine": "质检台",
+      "dur": 1.5,
+      "start": 11.0,
+      "end": 12.5
+    },
+    {
+      "id": "assemble",
+      "name": "合装含紧固件",
+      "machine": "装配台",
+      "dur": 4.0,
+      "start": 12.5,
+      "end": 16.5
+    },
+    {
+      "id": "store",
+      "name": "成品入库",
+      "machine": "成品库",
+      "dur": 1.0,
+      "start": 16.5,
+      "end": 17.5
+    },
+    {
+      "id": "charge",
+      "name": "AGV充电",
+      "machine": "充电桩",
+      "dur": 0.5,
+      "start": 17.5,
+      "end": 18.0
+    }
+  ],
+  "baseline": [
+    {
+      "id": "hob_gear",
+      "name": "齿轮滚齿",
+      "machine": "滚齿机",
+      "dur": 4.0,
+      "start": 0.0,
+      "end": 4.0
+    },
+    {
+      "id": "turn_shaft_in",
+      "name": "输入轴车削铣键槽",
+      "machine": "CNC",
+      "dur": 3.0,
+      "start": 4.0,
+      "end": 7.0
+    },
+    {
+      "id": "turn_shaft_out",
+      "name": "输出轴车削铣键槽",
+      "machine": "CNC",
+      "dur": 3.0,
+      "start": 7.0,
+      "end": 10.0
+    },
+    {
+      "id": "mill_housing",
+      "name": "箱体铣削镗孔",
+      "machine": "CNC",
+      "dur": 5.0,
+      "start": 10.0,
+      "end": 15.0
+    },
+    {
+      "id": "qc_gear",
+      "name": "齿轮质检",
+      "machine": "质检台",
+      "dur": 1.0,
+      "start": 15.0,
+      "end": 16.0
+    },
+    {
+      "id": "qc_shaft",
+      "name": "轴质检",
+      "machine": "质检台",
+      "dur": 1.5,
+      "start": 16.0,
+      "end": 17.5
+    },
+    {
+      "id": "qc_housing",
+      "name": "箱体质检",
+      "machine": "质检台",
+      "dur": 1.5,
+      "start": 17.5,
+      "end": 19.0
+    },
+    {
+      "id": "receive",
+      "name": "紧固件标准件领料",
+      "machine": "领料台",
+      "dur": 0.5,
+      "start": 19.0,
+      "end": 19.5
+    },
+    {
+      "id": "assemble",
+      "name": "合装含紧固件",
+      "machine": "装配台",
+      "dur": 4.0,
+      "start": 19.5,
+      "end": 23.5
+    },
+    {
+      "id": "store",
+      "name": "成品入库",
+      "machine": "成品库",
+      "dur": 1.0,
+      "start": 23.5,
+      "end": 24.5
+    },
+    {
+      "id": "charge",
+      "name": "AGV充电",
+      "machine": "充电桩",
+      "dur": 0.5,
+      "start": 24.5,
+      "end": 25.0
+    }
+  ],
+  "gantt": [
+    {
+      "machine": "CNC",
+      "bars": [
+        {
+          "task": "turn_shaft_in",
+          "start": 0.0,
+          "end": 3.0
+        },
+        {
+          "task": "turn_shaft_out",
+          "start": 3.0,
+          "end": 6.0
+        },
+        {
+          "task": "mill_housing",
+          "start": 6.0,
+          "end": 11.0
+        }
+      ]
+    },
+    {
+      "machine": "充电桩",
+      "bars": [
+        {
+          "task": "charge",
+          "start": 17.5,
+          "end": 18.0
+        }
+      ]
+    },
+    {
+      "machine": "成品库",
+      "bars": [
+        {
+          "task": "store",
+          "start": 16.5,
+          "end": 17.5
+        }
+      ]
+    },
+    {
+      "machine": "滚齿机",
+      "bars": [
+        {
+          "task": "hob_gear",
+          "start": 0.0,
+          "end": 4.0
+        }
+      ]
+    },
+    {
+      "machine": "装配台",
+      "bars": [
+        {
+          "task": "assemble",
+          "start": 12.5,
+          "end": 16.5
+        }
+      ]
+    },
+    {
+      "machine": "质检台",
+      "bars": [
+        {
+          "task": "qc_gear",
+          "start": 4.0,
+          "end": 5.0
+        },
+        {
+          "task": "qc_shaft",
+          "start": 6.0,
+          "end": 7.5
+        },
+        {
+          "task": "qc_housing",
+          "start": 11.0,
+          "end": 12.5
+        }
+      ]
+    },
+    {
+      "machine": "领料台",
+      "bars": [
+        {
+          "task": "receive",
+          "start": 0.0,
+          "end": 0.5
+        }
+      ]
+    }
+  ]
+}

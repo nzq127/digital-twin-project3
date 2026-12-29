@@ -1,0 +1,20 @@
+{
+  "label": "默认 · m2 z24/z72 i=3.0 a=96",
+  "orderId": "GB-2026-001",
+  "module": 2.0,
+  "z1": 24,
+  "z2": 72,
+  "faceWidth": 20,
+  "bore": 20,
+  "keyway": {
+    "width": 6,
+    "depth": 2.8
+  },
+  "inputPowerKw": 1.5,
+  "inputRpm": 960,
+  "quantity": 1,
+  "_keyway": {
+    "width": 6,
+    "depth": 2.8
+  }
+}

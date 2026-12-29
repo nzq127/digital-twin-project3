@@ -1,0 +1,17 @@
+{
+  "closedPolylines": 14,
+  "openPolylines": 0,
+  "closedRatio": 1.0,
+  "rects": 14,
+  "zones": 3,
+  "blocked": 11,
+  "blockedCells": 570,
+  "waypoints": 6,
+  "layers": [
+    "ASSEMBLY",
+    "CHARGE",
+    "CNC",
+    "OBSTACLE",
+    "WAREHOUSE"
+  ]
+}

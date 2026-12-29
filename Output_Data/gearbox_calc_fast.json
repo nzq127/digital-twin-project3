@@ -1,0 +1,280 @@
+{
+  "orderId": "GB-2026-003",
+  "pinion": {
+    "module": 1.5,
+    "z": 18,
+    "faceWidth": 16.0,
+    "d": 27.0,
+    "da": 30.0,
+    "df": 23.25
+  },
+  "wheel": {
+    "module": 1.5,
+    "z": 45,
+    "faceWidth": 16.0,
+    "d": 67.5,
+    "da": 70.5,
+    "df": 63.75
+  },
+  "centerDistance": 47.25,
+  "ratio": 2.5,
+  "outputRpm": 576.0,
+  "torqueNm": {
+    "input": 4.973958333333333,
+    "output": 12.434895833333332
+  },
+  "forcesN": {
+    "tangential": 368.44135802469134,
+    "radial": 134.10168739360464,
+    "normal": 392.08710367071603
+  },
+  "bearingLifeH": 14493588635.80723,
+  "shafts": {
+    "input": {
+      "seatD": 15.0,
+      "journalD": 11.0,
+      "flangeD": 35.0,
+      "length": 167.25
+    },
+    "output": {
+      "seatD": 15.0,
+      "journalD": 11.0,
+      "flangeD": 35.0,
+      "length": 187.25
+    }
+  },
+  "bearings": {
+    "innerD": 15.0,
+    "outerD": 35.0,
+    "width": 14,
+    "count": 4
+  },
+  "flange": {
+    "outerD": 55.0,
+    "boltCircle": 39.0,
+    "boltHoles": 6,
+    "boltD": 8,
+    "thickness": 12
+  },
+  "housing": {
+    "L": 126,
+    "W": 110,
+    "H": 110,
+    "wall": 8,
+    "centerHole": 15.0,
+    "boltHoles": {
+      "count": 4,
+      "diameter": 8
+    },
+    "cornerR": 10
+  },
+  "rules": [
+    {
+      "ruleId": "D01",
+      "name": "小齿轮齿数防根切",
+      "expected": "z1>=12",
+      "actual": 18,
+      "passed": true
+    },
+    {
+      "ruleId": "D02",
+      "name": "大齿轮齿数大于小齿轮",
+      "expected": "z2>z1",
+      "actual": 45,
+      "passed": true
+    },
+    {
+      "ruleId": "D03",
+      "name": "模数为正",
+      "expected": "m>0",
+      "actual": 1.5,
+      "passed": true
+    },
+    {
+      "ruleId": "D04",
+      "name": "齿数为正",
+      "expected": "faceWidth>0",
+      "actual": 16,
+      "passed": true
+    },
+    {
+      "ruleId": "D05",
+      "name": "中心距公式一致",
+      "expected": "a=m(z1+z2)/2",
+      "actual": 47.25,
+      "passed": true
+    },
+    {
+      "ruleId": "D06",
+      "name": "箱体包住大齿轮齿顶圆",
+      "expected": "L-2*wall>=da2",
+      "actual": 110,
+      "passed": true
+    },
+    {
+      "ruleId": "D07",
+      "name": "轴孔小于齿根圆",
+      "expected": "bore<df",
+      "actual": 15,
+      "passed": true
+    },
+    {
+      "ruleId": "D08",
+      "name": "键槽宽小于孔径",
+      "expected": "keyway.width<bore",
+      "actual": 5,
+      "passed": true
+    },
+    {
+      "ruleId": "D09",
+      "name": "轴承外径小于箱体内宽",
+      "expected": "outerD<W-2*wall",
+      "actual": 35.0,
+      "passed": true
+    },
+    {
+      "ruleId": "D10",
+      "name": "法兰螺栓圈介于轴孔与外径之间",
+      "expected": "bore+boltD<boltCircle<outerD",
+      "actual": 39.0,
+      "passed": true
+    },
+    {
+      "ruleId": "D11",
+      "name": "齿轮中心距等于派生中心距",
+      "expected": "a=da2/2+da1/2+间隙",
+      "actual": 47.25,
+      "passed": true
+    },
+    {
+      "ruleId": "D12",
+      "name": "数量正整数",
+      "expected": "quantity>0 int",
+      "actual": 1,
+      "passed": true
+    }
+  ],
+  "bom": [
+    {
+      "name": "大齿轮",
+      "spec": "m1.5 z45 齿宽16",
+      "qty": 1,
+      "material": "45钢",
+      "unitMass": 0.0,
+      "process": "粗车毛坯→滚齿→质检",
+      "source": "自制",
+      "itemNo": 1,
+      "totalMass": 0.0
+    },
+    {
+      "name": "小齿轮轴",
+      "spec": "m1.5 z18 齿宽16",
+      "qty": 1,
+      "material": "45钢",
+      "unitMass": 0.0,
+      "process": "粗车毛坯→滚齿→质检",
+      "source": "自制",
+      "itemNo": 2,
+      "totalMass": 0.0
+    },
+    {
+      "name": "输入轴",
+      "spec": "⌀15×167 键槽",
+      "qty": 1,
+      "material": "45钢",
+      "unitMass": 0.0,
+      "process": "车削→铣键槽→质检",
+      "source": "自制",
+      "itemNo": 3,
+      "totalMass": 0.0
+    },
+    {
+      "name": "输出轴",
+      "spec": "⌀15×187 键槽",
+      "qty": 1,
+      "material": "45钢",
+      "unitMass": 0.0,
+      "process": "车削→铣键槽→质检",
+      "source": "自制",
+      "itemNo": 4,
+      "totalMass": 0.0
+    },
+    {
+      "name": "箱体座",
+      "spec": "126×110×110 壁厚8",
+      "qty": 1,
+      "material": "HT200",
+      "unitMass": 0.002,
+      "process": "铣削→镗孔→质检",
+      "source": "自制",
+      "itemNo": 5,
+      "totalMass": 0.002
+    },
+    {
+      "name": "箱体盖",
+      "spec": "126×110 壁厚8",
+      "qty": 1,
+      "material": "HT200",
+      "unitMass": 0.001,
+      "process": "铣削→镗孔→质检",
+      "source": "自制",
+      "itemNo": 6,
+      "totalMass": 0.001
+    },
+    {
+      "name": "轴端法兰盘",
+      "spec": "⌀55×12 6×⌀8",
+      "qty": 2,
+      "material": "45钢",
+      "unitMass": 0.0,
+      "process": "车削→钻法兰孔→质检",
+      "source": "自制",
+      "itemNo": 7,
+      "totalMass": 0.0
+    },
+    {
+      "name": "滚动轴承",
+      "spec": "15×35×14",
+      "qty": 4,
+      "material": "GCr15",
+      "unitMass": 0.13,
+      "process": "标准件领料",
+      "source": "外购标准件",
+      "itemNo": 8,
+      "totalMass": 0.52
+    },
+    {
+      "name": "六角螺栓",
+      "spec": "M8×30 GB/T 5783",
+      "qty": 4,
+      "material": "钢 8.8级",
+      "unitMass": 0.021,
+      "process": "标准件领料",
+      "source": "外购标准件",
+      "itemNo": 9,
+      "totalMass": 0.084
+    },
+    {
+      "name": "六角螺母",
+      "spec": "M8 GB/T 6170",
+      "qty": 4,
+      "material": "钢 8级",
+      "unitMass": 0.006,
+      "process": "标准件领料",
+      "source": "外购标准件",
+      "itemNo": 10,
+      "totalMass": 0.024
+    },
+    {
+      "name": "平垫圈",
+      "spec": "8 GB/T 97.1",
+      "qty": 8,
+      "material": "钢",
+      "unitMass": 0.002,
+      "process": "标准件领料",
+      "source": "外购标准件",
+      "itemNo": 11,
+      "totalMass": 0.016
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "label": "重载 · m3 z20/z60 i=3.0 a=120",
+  "orderId": "GB-2026-002",
+  "module": 3.0,
+  "z1": 20,
+  "z2": 60,
+  "faceWidth": 28,
+  "bore": 25,
+  "keyway": {
+    "width": 8,
+    "depth": 3.3
+  },
+  "inputPowerKw": 4.0,
+  "inputRpm": 720,
+  "quantity": 1,
+  "_keyway": {
+    "width": 8,
+    "depth": 3.3
+  }
+}

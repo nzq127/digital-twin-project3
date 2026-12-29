@@ -1,0 +1,68 @@
+{
+  "generatedAt": "2026-12-29",
+  "source": "fastener_blocks.dxf",
+  "kinds": [
+    {
+      "kind": "BOLT_M8x30",
+      "gb": "GB/T 5783",
+      "dims": {
+        "d": 8,
+        "length": 30,
+        "headAf": 13,
+        "headH": 5.3
+      },
+      "orientations": [
+        "right",
+        "up",
+        "left",
+        "down",
+        "front"
+      ],
+      "blocks": {
+        "side": "BOLT_M8x30_SIDE",
+        "end": "BOLT_M8x30_END"
+      }
+    },
+    {
+      "kind": "NUT_M8",
+      "gb": "GB/T 6170",
+      "dims": {
+        "d": 8,
+        "headAf": 13,
+        "headH": 6.5
+      },
+      "orientations": [
+        "right",
+        "up",
+        "left",
+        "down",
+        "front"
+      ],
+      "blocks": {
+        "side": "NUT_M8_SIDE",
+        "end": "NUT_M8_END"
+      }
+    },
+    {
+      "kind": "WASHER_8",
+      "gb": "GB/T 97.1",
+      "dims": {
+        "d": 8,
+        "od": 16,
+        "id": 8.4,
+        "th": 1.6
+      },
+      "orientations": [
+        "right",
+        "up",
+        "left",
+        "down",
+        "front"
+      ],
+      "blocks": {
+        "side": "WASHER_8_SIDE",
+        "end": "WASHER_8_END"
+      }
+    }
+  ]
+}
