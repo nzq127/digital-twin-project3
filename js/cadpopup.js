@@ -4,7 +4,7 @@ const PKG_WORKSHOP = {
   three: [{ label: "车间三维模型", svg: "CAD_Models/render/workshop_3d.svg", dxf: "CAD_Models/workshop_3d.dxf" }],
 };
 /* 工位铭牌 → 该工位工作对应的标准 CAD 图（2D 零件/工艺图 + 3D 三视图） */
-const PKG_STATIONS = {
+const PKG_BASE = {
   滚齿机: { two: [{ label: "齿轮副加工图", svg: "CAD_Models/render/hob_gear_part.svg", dxf: "CAD_Models/hob_gear_part.dxf" }],
     three: [{ label: "齿轮副三视图", svg: "CAD_Models/render/hob_gear_3view.svg", dxf: "CAD_Models/hob_gear_3view.dxf" }] },
   CNC: { two: [{ label: "阶梯轴与箱体零件图", svg: "CAD_Models/render/cnc_part.svg", dxf: "CAD_Models/cnc_part.dxf" }],
@@ -22,6 +22,16 @@ const PKG_STATIONS = {
   "MQTT Broker": { two: [{ label: "星形拓扑与主题", svg: "CAD_Models/render/mqtt_sheet.svg", dxf: "CAD_Models/mqtt_sheet.dxf" }], three: [] },
   仪表板: { two: [{ label: "KPI 面板布局", svg: "CAD_Models/render/dash_sheet.svg", dxf: "CAD_Models/dash_sheet.dxf" }], three: [] },
 };
+const PKG_RAW = { two: [{ label: "原料架布局", svg: "CAD_Models/render/raw_sheet.svg", dxf: "CAD_Models/raw_sheet.dxf" }],
+  three: [{ label: "原料架三视图", svg: "CAD_Models/render/raw_3view.svg", dxf: "CAD_Models/raw_3view.dxf" }] };
+const PKG_STATIONS = Object.assign({}, PKG_BASE, {
+  原料库: PKG_RAW, 取料_原料库: PKG_RAW,
+  CNC加工: PKG_BASE.CNC, 上料_CNC: PKG_BASE.CNC, 加工_CNC: PKG_BASE.CNC,
+  CNC_01: PKG_BASE.CNC, CNC_02: PKG_BASE.CNC, CNC_03: PKG_BASE.CNC,
+  装配区: PKG_BASE.装配台, 合装_装配区: PKG_BASE.装配台,
+  成品库: PKG_BASE.成品库, 入库_成品库: PKG_BASE.成品库,
+  充电桩: PKG_BASE.充电桩, 充电_充电桩: PKG_BASE.充电桩,
+});
 
 function openCadPopup(title, pkg) {
   const p = pkg || PKG_STATIONS[title] || PKG_WORKSHOP;

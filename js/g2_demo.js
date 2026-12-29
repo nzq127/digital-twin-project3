@@ -58,7 +58,6 @@ function build() {
     layers.boxes.add(edges);
     const sp = chipLabel(z.name, "#7dd3fc");
     sp.position.set(px((x0 + x1) / 2), 2.2, pz((y0 + y1) / 2));
-    sp.userData.pkg = PKG_WORKSHOP;
     sp.userData.title = z.name;
     layers.boxes.add(sp);
   }
@@ -85,7 +84,6 @@ function build() {
     layers.wp.add(mk);
     const sp = chipLabel(name, "#5eead4");
     sp.position.set(px(p[0]), 2.0, pz(p[1]));
-    sp.userData.pkg = PKG_WORKSHOP;
     sp.userData.title = name;
     layers.wp.add(sp);
   }
@@ -225,8 +223,11 @@ window.addEventListener("DOMContentLoaded", () => {
         const hits = ray.intersectObjects([...layers.voxels.children, ...layers.boxes.children, ...layers.wp.children], true);
         if (!hits.length) return;
         let cur = hits[0].object;
-        while (cur && !cur.userData.pkg && cur.parent && cur.parent !== scene) cur = cur.parent;
-        if (cur && cur.userData.pkg) { openCadPopup(cur.userData.title || "CAD 图纸", cur.userData.pkg); return; }
+        while (cur && !cur.userData.pkg && !cur.userData.title && cur.parent && cur.parent !== scene) cur = cur.parent;
+        if (cur && (cur.userData.pkg || cur.userData.title)) {
+          openCadPopup(cur.userData.title || "CAD 图纸", cur.userData.pkg);
+          return;
+        }
         let obj = hits[0].object;
         while (obj && !obj.userData.cell && !obj.userData.wp && obj.parent) obj = obj.parent;
         if (obj.userData.cell) cellInfo(obj.userData.cell[0], obj.userData.cell[1]);

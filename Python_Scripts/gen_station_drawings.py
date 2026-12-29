@@ -326,9 +326,37 @@ def sheet_dash():
     save(doc, "dash_sheet.dxf")
 
 
+def sheet_raw():
+    doc = new_std_doc()
+    msp = doc.modelspace()
+    frame(msp, "原料库 · 原料架布局", scale="1:5", doc_no="GB-P11", material="45钢棒料")
+    for i in range(3):
+        y = 50 + i * 32
+        msp.add_lwpolyline([(30, y), (130, y), (130, y + 20), (30, y + 20)], close=True,
+                           dxfattribs={"layer": "OUTLINE"})
+        for k in range(4):
+            msp.add_lwpolyline([(36 + k * 24, y + 4), (36 + k * 24 + 18, y + 4),
+                                (36 + k * 24 + 18, y + 12), (36 + k * 24, y + 12)],
+                               close=True, dxfattribs={"layer": "OUTLINE"})
+        txt(msp, 34, y + 22, "层%d 棒料" % (i + 1), 3.5, "DIM")
+    circle3(msp, 200, 110, 18, "OUTLINE")
+    txt(msp, 178, 134, "AGV 取料位", 3.5, "DIM")
+    table_bordered(msp, 160, 185, [["项", "规格"], ["棒料", "⌀45×300"], ["容量", "12 根"], ["取料", "AGV 货叉"]], 30, 7)
+    save(doc, "raw_sheet.dxf")
+
+
+def view_raw():
+    doc = new_std_doc()
+    msp = doc.modelspace()
+    frame(msp, "原料架 三视图", scale="1:5", doc_no="GB-P11V")
+    three_views_box(msp, 40, 120, 60, 40, 24, True)
+    save(doc, "raw_3view.dxf")
+
+
 BUILDERS = [sheet_hob_gear, view_hob_gear, sheet_cnc, view_cnc, sheet_qc,
             sheet_pick, view_pick, sheet_asm, sheet_store, view_store,
-            sheet_charge, view_charge, sheet_mes, sheet_mqtt, sheet_dash]
+            sheet_charge, view_charge, sheet_mes, sheet_mqtt, sheet_dash,
+            sheet_raw, view_raw]
 
 
 def main():

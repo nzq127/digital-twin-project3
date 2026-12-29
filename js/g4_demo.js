@@ -73,7 +73,7 @@ function buildNodes() {
     nodes[id] = g;
     const sp = chipLabel(label, "#e6edf7");
     sp.position.set(x, 5.4, z);
-    sp.userData.pkg = id.startsWith("CNC") ? PKG_STATIONS["CNC"] : (id === "asm" ? PKG_STATIONS["装配台"] : PKG_WORKSHOP);
+    sp.userData.pkg = PKG_STATIONS[label] || PKG_WORKSHOP;
     sp.userData.title = label;
     g4chips.push(sp);
     scene.add(sp);
