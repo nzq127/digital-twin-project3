@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G1 分支 demo · 齿轮箱交互（爆炸视图 + 参数台 + 几何校验）</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .gwrap { max-width: 1500px; margin: 0 auto; padding: 14px 20px 40px; }
+  .ggrid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; }
+  @media (max-width: 1000px) { .ggrid { grid-template-columns: 1fr; } }
+  #cv3d { height: 460px; background: #0e1622; border: 1px solid var(--line); border-radius: 8px; }
+  .rowctrl { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  input[type=range] { width: 220px; }
+  .pv img { width: 100%; background: #fff; border-radius: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>G1 分支 demo · 齿轮箱交互</h1>
+    <div class="sub">爆炸视图（装配轴线分解）· 预设参数台 · 几何校验/干涉检查 · 12 条设计规则 · DXF 下载</div>
+  </div>
+  <label class="f">预设 <select id="preset"></select></label>
+  <a class="badge" href="index.html" style="text-decoration:none">← 主控制台</a>
+</header>
+<div class="gwrap">
+  <div class="ggrid">
+    <div class="panel">
+      <h2>三维装配 · 爆炸视图</h2>
+      <div class="rowctrl">
+        <label class="f">爆炸程度 <input id="explode" type="range" min="0" max="100" value="0"></label>
+        <button id="spin" class="primary">齿轮旋转：开</button>
+        <button id="cam">复位视角</button>
+      </div>
+      <div id="cv3d"></div>
+      <div class="muted" style="margin-top:8px">左键旋转 · 右键平移 · 滚轮缩放 · 滑杆=零件沿装配轴线分解（H56 爆炸图口径）</div>
+    </div>
+    <div class="panel">
+      <h2>参数台（当前预设）</h2>
+      <div class="kpis" id="kpis"></div>
+      <h2 style="margin-top:14px">二维图（切换查看 + 下载 DXF）</h2>
+      <div class="rowctrl"><select id="dwg">
+        <option value="gearbox_asm">装配图</option><option value="part_gear">齿轮零件图</option>
+        <option value="part_shaft">轴零件图</option><option value="part_bearing">轴承零件图</option>
+        <option value="part_flange">法兰零件图</option><option value="part_housing">箱体零件图</option>
+        <option value="gearbox_3d">三维模型图</option>
+      </select></div>
+      <div class="pv"><img id="pv" alt="drawing"></div>
+      <div class="dl" id="dl"></div>
+    </div>
+  </div>
+  <div class="ggrid">
+    <div class="panel">
+      <h2>几何校验 / 干涉检查</h2>
+      <div id="geo"></div>
+    </div>
+    <div class="panel">
+      <h2>设计规则 D01–D12 + BOM</h2>
+      <div id="rules"></div>
+      <div id="bom"></div>
+    </div>
+  </div>
+</div>
+<script src="js/three.min.js"></script>
+<script src="js/OrbitControls.js"></script>
+<script src="js/gearbox_demo.js"></script>
+</body>
+</html>
