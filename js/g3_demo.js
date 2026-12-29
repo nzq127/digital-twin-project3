@@ -220,10 +220,10 @@ window.addEventListener("DOMContentLoaded", () => {
       });
       $("speed").addEventListener("change", (e) => { speed = +e.target.value; });
       createTour([
-        { title: "① 基线：按顺序干要 25 小时", caption: "11 道工序严格排队串行 = 25 小时，这是"不优化"的对照基线。", action: () => {} },
+        { title: "① 基线：按顺序干要 25 小时", caption: "11 道工序严格排队串行 = 25 小时，这是「不优化」的对照基线。", action: () => {} },
         { title: "② A* 搜索：只要 18 小时", caption: "A* 让不同机床并行、工序交错，压到 18 小时（快 28%）。右边对比表就是证据。", action: () => {} },
-        { title: "③ 回放排产过程", caption: "机床站依次点亮、AGV 走到当前加工站——看排产"怎么跑"。", action: () => { if (!playing) $("play").click(); } },
-        { title: "④ 注入故障：机床坏了怎么办", caption: "选 CNC 点"注入故障"：A* 重新搜索，makespan 变长但仍是故障下最优。", action: () => { $("fdm").value = "CNC"; $("fault").click(); } },
+        { title: "③ 回放排产过程", caption: "机床站依次点亮、AGV 走到当前加工站——看排产「怎么跑」。", action: () => { if (!playing) $("play").click(); } },
+        { title: "④ 注入故障：机床坏了怎么办", caption: "选 CNC 点「注入故障」：A* 重新搜索，makespan 变长但仍是故障下最优。", action: () => { $("fdm").value = "CNC"; $("fault").click(); } },
         { title: "⑤ 看三栏对比", caption: "基线 / A* / A*+故障 三列 makespan 对比——优化有效性的证据。", action: () => {} },
       ], { accent: "#fbbf24", border: "#b45309" });
       setInterval(tick, 100);

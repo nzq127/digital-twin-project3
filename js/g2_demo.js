@@ -239,7 +239,7 @@ window.addEventListener("DOMContentLoaded", () => {
         { title: "② 把图纸变成表格（CSV）", caption: "用脚本把图纸里的坐标和轮廓提取成表格（CSV），计算机才能算。", action: () => setStageUI(2) },
         { title: "③ 把表格变成栅格（热力图）", caption: "车间被切成小方格：红色格子=设备/障碍占着，AGV 不能走——这是找路的基础。", action: () => setStageUI(3) },
         { title: "④ 定义巡线路线（waypoints）", caption: "六个打卡点：取料→上料→加工→合装→入库→充电，按这个顺序执行。", action: () => setStageUI(4) },
-        { title: "⑤ 让 AGV 跑一遍", caption: "看 AGV 沿避开障碍的最优路线走完六个打卡点——这就是"决策路径"。", action: () => { if (!running) $("run").click(); } },
+        { title: "⑤ 让 AGV 跑一遍", caption: "看 AGV 沿避开障碍的最优路线走完六个打卡点——这就是「决策路径」。", action: () => { if (!running) $("run").click(); } },
       ], { accent: "#22d3ee", border: "#155e75" });
       animate();
     });
