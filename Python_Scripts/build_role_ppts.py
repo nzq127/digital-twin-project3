@@ -1,6 +1,5 @@
-"""角色演示 PPT 生成：总览 + G1-G5 共 6 份（python-pptx）
-内容取自项目真实数据（layout/schedule/calc/verify/crosslang）与生成 demo；
-DXF 经 ezdxf matplotlib 后端渲染为 PNG 嵌入幻灯片。
+"""角色演示 PPT 生成（风格模板：浅底黑标题+蓝副标+斜体标语+装饰母题+页脚+演示链接）
+总览 + G1-G5 共 6 份；DXF 渲染 PNG 嵌入；超链接可点击直达 demo 页。
 """
 import json
 from pathlib import Path
@@ -12,13 +11,24 @@ import ezdxf
 from ezdxf.addons.drawing import RenderContext, Frontend
 from ezdxf.addons.drawing.matplotlib import MatplotlibBackend
 from pptx import Presentation
-from pptx.util import Inches, Pt
+from pptx.util import Inches, Pt, Emu
+from pptx.dml.color import RGBColor
+from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.text import PP_ALIGN
 
 BASE = Path(__file__).resolve().parent.parent
 OUT = BASE / "PPT"
 IMG = BASE / "Output_Data" / "ppt_imgs"
 OUT.mkdir(exist_ok=True)
-IMG.mkdir(exist_ok=True)
+IMG.mkdir(parents=True, exist_ok=True)
+
+BG = RGBColor(0xF7, 0xF8, 0xFA)
+INK = RGBColor(0x11, 0x18, 0x27)
+BLUE = RGBColor(0x25, 0x63, 0xEB)
+GRAY = RGBColor(0x6B, 0x72, 0x80)
+DARK = RGBColor(0x37, 0x41, 0x51)
+LIGHT = RGBColor(0xBF, 0xD3, 0xF6)
+BLACK = RGBColor(0x11, 0x11, 0x11)
 
 LAYOUT = json.load(open(BASE / "Output_Data" / "layout.json", encoding="utf-8"))
 SCHED = json.load(open(BASE / "Output_Data" / "schedule_result.json", encoding="utf-8"))
@@ -26,6 +36,8 @@ CALC = json.load(open(BASE / "Output_Data" / "gearbox_calc_default.json", encodi
 FAST = json.load(open(BASE / "Output_Data" / "fasteners.json", encoding="utf-8"))
 VERIFY = json.load(open(BASE / "Output_Data" / "verify_report.json", encoding="utf-8"))
 CROSS = json.load(open(BASE / "Output_Data" / "crosslang_report.json", encoding="utf-8"))
+
+SW, SH = 13.333, 7.5
 
 
 def dxf_to_png(dxf, name):
@@ -42,63 +54,153 @@ def dxf_to_png(dxf, name):
     return png
 
 
-def add_slide(prs, title, bullets=None, img=None, cap=None):
-    slide = prs.slides.add_slide(prs.slide_layouts[1])
-    slide.shapes.title.text = title
-    if bullets:
-        tf = slide.placeholders[1].text_frame
-        tf.word_wrap = True
-        for i, b in enumerate(bullets):
-            p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
-            p.text = b
-            p.font.size = Pt(14)
-    if img:
-        slide.shapes.add_picture(str(img), Inches(1.2), Inches(1.7), width=Inches(7.6))
-        if cap:
-            tb = slide.shapes.add_textbox(Inches(1.2), Inches(6.7), Inches(7.6), Inches(0.5))
-            tb.text_frame.text = cap
-            tb.text_frame.paragraphs[0].font.size = Pt(11)
-    return slide
-
-
-def add_cover(prs, title, subtitle):
+def new_slide(prs):
     slide = prs.slides.add_slide(prs.slide_layouts[6])
-    tb = slide.shapes.add_textbox(Inches(0.8), Inches(2.4), Inches(8.4), Inches(1.6))
-    tb.text_frame.text = title
-    tb.text_frame.paragraphs[0].font.size = Pt(32)
-    tb.text_frame.paragraphs[0].font.bold = True
-    sb = slide.shapes.add_textbox(Inches(0.8), Inches(4.2), Inches(8.4), Inches(1.4))
-    sb.text_frame.text = subtitle
-    sb.text_frame.paragraphs[0].font.size = Pt(16)
+    slide.background.fill.solid()
+    slide.background.fill.fore_color.rgb = BG
     return slide
 
 
-def build(name, title, subtitle, slides):
+def txt(slide, x, y, w, h, text, size=14, bold=False, color=DARK, italic=False, underline=False, link=None):
+    tb = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
+    tf = tb.text_frame
+    tf.word_wrap = True
+    p = tf.paragraphs[0]
+    p.text = text
+    r = p.runs[0] if p.runs else p.add_run()
+    r.font.size = Pt(size)
+    r.font.bold = bold
+    r.font.italic = italic
+    r.font.underline = underline
+    r.font.color.rgb = color
+    r.font.name = "Microsoft YaHei"
+    if link:
+        r.hyperlink.address = link
+    return tb
+
+
+def bullets(slide, x, y, w, h, items, size=14):
+    tb = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
+    tf = tb.text_frame
+    tf.word_wrap = True
+    for i, b in enumerate(items):
+        p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        p.text = b
+        p.space_after = Pt(8)
+        for r in p.runs:
+            r.font.size = Pt(size)
+            r.font.color.rgb = DARK
+            r.font.name = "Microsoft YaHei"
+    return tb
+
+
+def footer(slide, role_label, tag):
+    txt(slide, 0.8, 7.05, 8.0, 0.35, "项目三 · 数字孪生车间  |  %s  |  汇报人：________" % role_label, 10, color=GRAY)
+    txt(slide, 11.6, 7.05, 1.5, 0.35, tag, 12, italic=True, color=BLUE)
+
+
+def accent_bar(slide, x, y, w=1.2):
+    bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(0.06))
+    bar.fill.solid()
+    bar.fill.fore_color.rgb = BLUE
+    bar.line.fill.background()
+
+
+def checker(slide, x, y, n=3, s=0.22, color=BLUE):
+    for i in range(n):
+        for j in range(n):
+            if (i + j) % 2 == 0:
+                sq = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x + j * s), Inches(y + i * s), Inches(s), Inches(s))
+                sq.fill.solid()
+                sq.fill.fore_color.rgb = color
+                sq.line.fill.background()
+
+
+def star4(slide, x, y, s=0.6, color=BLUE):
+    st = slide.shapes.add_shape(MSO_SHAPE.STAR_4_POINT, Inches(x), Inches(y), Inches(s), Inches(s))
+    st.fill.solid()
+    st.fill.fore_color.rgb = color
+    st.line.fill.background()
+
+
+def grid_square(slide, x, y, w=1.0, h=0.8, color=BLUE):
+    g = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(h))
+    g.fill.background()
+    g.line.color.rgb = color
+    g.line.width = Pt(1.2)
+    v = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x + w / 2 - 0.015), Inches(y), Inches(0.03), Inches(h))
+    v.fill.solid(); v.fill.fore_color.rgb = color; v.line.fill.background()
+    hh = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x), Inches(y + h / 2 - 0.015), Inches(w), Inches(0.03))
+    hh.fill.solid(); hh.fill.fore_color.rgb = color; hh.line.fill.background()
+
+
+def motifs(slide, seed=0):
+    grid_square(slide, 8.6 + seed * 0.1, 1.9, 1.0, 0.8)
+    checker(slide, 10.9 + seed * 0.1, 1.6)
+    grid_square(slide, 11.9, 2.1, 0.9, 0.6, BLACK)
+    star4(slide, 10.4, 2.6, 0.55, BLUE)
+    star4(slide, 9.9, 2.9, 0.45, LIGHT)
+    checker(slide, 11.9, 4.0, 3, 0.2)
+    star4(slide, 9.3, 4.6, 0.8, BLACK)
+    checker(slide, 9.2, 4.4, 3, 0.18, LIGHT)
+    star4(slide, 10.7, 5.6, 0.7, INK)
+    checker(slide, 11.3, 5.7, 3, 0.2, BLACK)
+
+
+def cover(prs, title, role, tagline, body, link, role_label, tag):
+    slide = new_slide(prs)
+    txt(slide, 0.8, 1.3, 8.0, 1.0, title, 40, bold=True, color=INK)
+    txt(slide, 0.8, 2.4, 8.0, 0.6, role, 24, bold=True, color=BLUE)
+    txt(slide, 0.8, 4.2, 6.0, 0.5, tagline, 16, italic=True, color=BLUE)
+    txt(slide, 0.8, 5.0, 7.5, 0.5, body, 14, color=DARK)
+    txt(slide, 0.8, 5.6, 7.5, 0.4, "汇报人：________        智能制造工程技术 · 大二        W14 Capstone", 13, color=GRAY)
+    txt(slide, 0.8, 6.3, 4.0, 0.35, "现场演示（点击直接打开）", 13, bold=True, color=DARK)
+    txt(slide, 0.8, 6.65, 8.0, 0.45, link, 16, bold=True, color=BLUE, underline=True, link=link)
+    footer(slide, role_label, tag)
+    motifs(slide)
+    return slide
+
+
+def content(prs, title, role_label, tag, items=None, img=None, cap=None):
+    slide = new_slide(prs)
+    txt(slide, 0.8, 0.5, 10.5, 0.7, title, 26, bold=True, color=INK)
+    accent_bar(slide, 0.8, 1.15)
+    if items:
+        bullets(slide, 0.8, 1.5, 8.6, 5.2, items)
+    if img:
+        slide.shapes.add_picture(str(img), Inches(8.6), Inches(1.5), width=Inches(4.2))
+        if cap:
+            txt(slide, 8.6, 4.6, 4.2, 0.6, cap, 11, italic=True, color=GRAY)
+    checker(slide, 12.5, 0.5, 2, 0.16)
+    footer(slide, role_label, tag)
+    return slide
+
+
+def build(name, title, role, tagline, body, link, role_label, tag, slides):
     prs = Presentation()
-    add_cover(prs, title, subtitle)
+    prs.slide_width = Emu(int(SW * 914400))
+    prs.slide_height = Emu(int(SH * 914400))
+    cover(prs, title, role, tagline, body, link, role_label, tag)
     for s in slides:
-        if s.get("img"):
-            from pathlib import Path as _P
-            add_slide(prs, s["t"], s.get("b"), img=dxf_to_png(BASE / "CAD_Models" / s["img"], _P(s["img"]).stem), cap=s.get("cap"))
-        else:
-            add_slide(prs, s["t"], s.get("b"))
+        img = dxf_to_png(BASE / "CAD_Models" / s["img"], Path(s["img"]).stem) if s.get("img") else None
+        content(prs, s["t"], role_label, tag, s.get("b"), img, s.get("cap"))
     path = OUT / name
     prs.save(path)
     print("%s (%d slides, %.0f KB)" % (name, len(prs.slides._sldIdLst), path.stat().st_size / 1024))
-    return path
 
 
 TEAM = "智能制造工程技术 · 大二 · 5 人组 · W14 项目三"
+PAGES = "https://nzq127.github.io/digital-twin-project3/"
 
 # ---------- 总览 ----------
-build("P0_总览_主控制台.pptx", "项目三 · 数字孪生车间路径规划",
-      "整合项目一紧固件库 + 项目二齿轮箱参数化 · " + TEAM, [
+build("P0_总览_主控制台.pptx", "项目三 · 数字孪生车间", "总览 · 主控制台", "Overview · Pipeline",
+      "四层管道 · A* 排产 · MQTT 遥测 · 六阶段闭环 · 铭牌 CAD 弹层", PAGES + "index.html", "总览 主控制台", "OVERVIEW", [
     {"t": "选题与闭环", "b": ["主干 C3 数字孪生车间 + A 减速器参数化 + F 标准件库",
         "闭环：MES 订单→齿轮箱参数化→A* 排产→车间执行→MQTT 遥测→仪表板呈现",
         "制造锚点：订单→MES→车间看板；CAD 模型→实时数据→数字孪生仪表板"]},
     {"t": "系统架构（四层管道）", "b": ["图纸层：CAD_Models（workshop/gearbox_asm/gearbox_3d/fastener_blocks + 17 张标准图）",
         "提取层：Output_Data（workshop.csv / layout.json / quality_report.json）",
-        "决策层：A* 状态搜索（schedule_result.json，makespan %.0fh vs 基线 %.0fh）" % (SCHED["makespan"], SCHED["baselineMakespan"]),
+        "决策层：A* 状态搜索（makespan %.0fh vs 基线 %.0fh）" % (SCHED["makespan"], SCHED["baselineMakespan"]),
         "通信层：MQTT telemetry/cmd/order/temp + 多 broker 回退链",
         "呈现层：主控制台 + 5 个分支 3D demo + 铭牌→CAD 弹层"]},
     {"t": "主控制台 walkthrough", "b": ["页签：G1-G5 内嵌前置 + 概览/趋势/告警/A* 验证/团队分工",
@@ -107,7 +209,7 @@ build("P0_总览_主控制台.pptx", "项目三 · 数字孪生车间路径规�
         "会话仿真：启动/停止/重置 + 手动告警 + 重规划计数"]},
     {"t": "关键指标", "b": ["A* makespan %.0fh / 基线 %.0fh / 优化 %.0f%% / 展开 %d 状态" % (SCHED["makespan"], SCHED["baselineMakespan"], SCHED["improvementPct"], SCHED["expandedStates"]),
         "栅格 %d×%d、障碍 %d 单元、waypoints %d 个、闭合率 1.0" % (LAYOUT["grid"]["cols"], LAYOUT["grid"]["rows"], len(LAYOUT["blocked"]), len(LAYOUT["waypoints"])),
-        "设计规则 %d/%d 通过 · BOM %d 行 · 紧固件 %d 种×5 朝向" % (sum(1 for r in CALC["rules"] if r["passed"]), len(CALC["rules"]), len(CALC["bom"]), len(FAST["kinds"])),
+        "设计规则 %d/%d · BOM %d 行 · 紧固件 %d 种×5 朝向" % (sum(1 for r in CALC["rules"] if r["passed"]), len(CALC["rules"]), len(CALC["bom"]), len(FAST["kinds"])),
         "跨语言一致性测试（Python vs JS）：%s" % ("全 PASS" if CROSS["allOk"] else "有差异")]},
     {"t": "demo 矩阵", "b": ["3d.html 车间工艺流程 3D · gearbox.html 齿轮箱交互",
         "g2.html 数据管道体素 · g3.html A* 排产+故障注入 · g4.html MQTT 粒子拓扑 · g5.html 六阶段全链路",
@@ -124,8 +226,8 @@ build("P0_总览_主控制台.pptx", "项目三 · 数字孪生车间路径规�
 ])
 
 # ---------- G1 ----------
-build("P1_G1_图纸与几何.pptx", "G1 · 图纸与几何（CAD建模负责人）",
-      "车间/齿轮箱/紧固件 DXF + 标准工程图库 + 几何校验 · " + TEAM, [
+build("P1_G1_图纸与几何.pptx", "项目三 · 数字孪生车间", "G1 · 图纸与几何", "Geometry · Precision",
+      "CAD 数据源头 · 参数化齿轮 · INSERT 块库 · 几何校验", PAGES + "gearbox.html", "G1 图纸与几何", "CAD", [
     {"t": "角色定位与职责", "b": ["H57 映射：CAD建模负责人",
         "职责：AutoCAD/ezdxf 建模、几何校验、标准图库",
         "唯一产出：workshop.dxf + gearbox_asm/3d + fastener_blocks + 标准图 + 校验记录"]},
@@ -139,7 +241,7 @@ build("P1_G1_图纸与几何.pptx", "G1 · 图纸与几何（CAD建模负责人�
     {"t": "齿轮副加工图", "b": ["梯形齿廓 + da 尺寸 + 键槽局部放大 2:1", "参数表 m/z/d/da/df/α"]},
     {"img": "hob_gear_part.dxf", "t": "图：滚齿机 · 齿轮副加工图", "cap": "1:2 · 45钢 · GB-P1"},
     {"img": "asm_part.dxf", "t": "图：装配台 · 齿轮箱装配图", "cap": "球标 9 + 明细栏 + 标题栏 · GB-P5"},
-    {"img": "CAD_Models/presets/default/gearbox_3d.dxf".replace("CAD_Models/", ""), "t": "图：齿轮箱三维", "cap": "3DFACE 实体模型"},
+    {"img": "presets/default/gearbox_3d.dxf", "t": "图：齿轮箱三维", "cap": "3DFACE 实体模型"},
     {"t": "几何校验", "b": ["闭合轮廓率 1.0（闭合才可栅格化/刀路）",
         "齿轮中心-轴中心偏差 0.000mm（INSERT 插入点=圆心）",
         "设计规则 12/12 · verify allOk=%s" % VERIFY["allOk"]]},
@@ -148,8 +250,8 @@ build("P1_G1_图纸与几何.pptx", "G1 · 图纸与几何（CAD建模负责人�
 ])
 
 # ---------- G2 ----------
-build("P2_G2_数据与网格.pptx", "G2 · 数据与网格（Python开发负责人）",
-      "DXF→CSV→layout 契约 + 体素栅格透视 · " + TEAM, [
+build("P2_G2_数据与网格.pptx", "项目三 · 数字孪生车间", "G2 · 数据与网格", "Data · Grid",
+      "DXF→CSV→layout 契约 · 体素栅格透视 · 单元格归属", PAGES + "g2.html", "G2 数据与网格", "DATA", [
     {"t": "角色定位与职责", "b": ["H57 映射：Python开发负责人（数据）",
         "职责：提取脚本与数据契约冻结",
         "唯一产出：layout.json + workshop.csv + 齿轮箱 MES JSON + fasteners.json"]},
@@ -169,8 +271,8 @@ build("P2_G2_数据与网格.pptx", "G2 · 数据与网格（Python开发负责�
 ])
 
 # ---------- G3 ----------
-build("P3_G3_排查决策与算法.pptx", "G3 · 排查决策与算法（Python开发负责人）",
-      "A* 状态搜索排产 + 故障注入重排 · " + TEAM, [
+build("P3_G3_排查决策与算法.pptx", "项目三 · 数字孪生车间", "G3 · 排查决策与算法", "Search · Schedule",
+      "A* 状态搜索 · 故障注入重排 · 跨语言一致性", PAGES + "g3.html", "G3 排查决策与算法", "ALGO", [
     {"t": "角色定位与职责", "b": ["H57 映射：Python开发负责人（算法）",
         "职责：A* 排产决策、优先级校验与优化",
         "唯一产出：schedule_astar.py + schedule_result.json"]},
@@ -189,8 +291,8 @@ build("P3_G3_排查决策与算法.pptx", "G3 · 排查决策与算法（Python�
 ])
 
 # ---------- G4 ----------
-build("P4_G4_通信与主题.pptx", "G4 · 通信与主题（Python开发负责人）",
-      "MQTT 主题体系 + 粒子拓扑监控 + 回退链 · " + TEAM, [
+build("P4_G4_通信与主题.pptx", "项目三 · 数字孪生车间", "G4 · 通信与主题", "MQTT · Telemetry",
+      "主题体系 · 粒子拓扑监控 · 多 broker 回退链", PAGES + "g4.html", "G4 通信与主题", "MQTT", [
     {"t": "角色定位与职责", "b": ["H57 映射：Python开发负责人（通信）",
         "职责：MQTT 发布/订阅、主题体系、回退逻辑",
         "唯一产出：publisher.py + subscriber.py + mqtt_topics.md"]},
@@ -211,8 +313,8 @@ build("P4_G4_通信与主题.pptx", "G4 · 通信与主题（Python开发负责�
 ])
 
 # ---------- G5 ----------
-build("P5_G5_集成与呈现.pptx", "G5 · 集成与呈现（组长/架构师＋文档展示）",
-      "主控制台 + 六阶段全链路 3D + 部署与文档 · " + TEAM, [
+build("P5_G5_集成与呈现.pptx", "项目三 · 数字孪生车间", "G5 · 集成与呈现", "Integration · Pipeline",
+      "主控制台 · 六阶段全链路 3D · 部署与文档", PAGES + "g5.html", "G5 集成与呈现", "INTEGRATION", [
     {"t": "角色定位与职责", "b": ["H57 映射：组长/架构师 + 文档/展示负责人",
         "职责：仓库管理、接口设计、集成测试、部署、README/PPT/视频",
         "唯一产出：主控制台 + g5.html + 部署链接 + 提交包"]},
@@ -231,4 +333,4 @@ build("P5_G5_集成与呈现.pptx", "G5 · 集成与呈现（组长/架构师＋
         "端到端 simulation_log：订单→journey→工序→告警→重排"]},
     {"t": "验收自述", "b": ["我能讲清：接口契约、集成顺序、部署与回退、验收标准对照"]},
 ])
-print("done: 6 PPT in", OUT)
+print("done: 6 styled PPT in", OUT)
