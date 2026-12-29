@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G3 分支 demo · A* 排产决策 3D（故障注入 + 搜索回放 + 甘特联动）</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  body { overflow: hidden; }
+  #topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 5; display: flex; gap: 8px;
+    align-items: center; padding: 8px 14px; background: rgba(11,18,32,.92); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  #topbar h1 { font-size: 15px; margin: 0 8px 0 0; }
+  #cv { position: fixed; inset: 0; }
+  #panel { position: fixed; right: 10px; top: 56px; bottom: 150px; width: 320px; z-index: 5;
+    overflow: auto; background: rgba(17,26,38,.92); border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: 12.5px; }
+  #ganttbar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 5;
+    background: rgba(11,18,32,.92); border-top: 1px solid var(--line); padding: 8px 14px; }
+  .gantt-row { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+  .gantt-row .m { width: 70px; font-size: 11px; color: var(--muted); flex: none; }
+  .gantt-track { position: relative; flex: 1; height: 12px; background: #0e1622; border: 1px solid var(--line); border-radius: 3px; }
+  .gantt-bar { position: absolute; top: 1px; bottom: 1px; background: #1f6feb; border-radius: 2px; font-size: 9px; color: #fff; overflow: hidden; }
+  .gantt-bar.done { background: #2ea043; }
+  .gantt-bar.act { background: #fbbf24; }
+  #steps { max-height: 200px; overflow: auto; }
+  #steps div { padding: 2px 0; border-bottom: 1px dashed var(--line); }
+  #steps .act { color: #fbbf24; }
+</style>
+</head>
+<body>
+<div id="topbar">
+  <h1>G3 · A* 排产决策 3D</h1>
+  <button id="play" class="primary">回放排产</button>
+  <button id="reset">重置</button>
+  <label class="f">故障机床 <select id="fdm"></select></label>
+  <button id="fault" class="danger">注入故障</button>
+  <label class="f">速度 <select id="speed"><option>0.5</option><option selected>1</option><option>2</option><option>4</option></select></label>
+  <a class="badge" href="index.html" style="text-decoration:none">← 主控制台</a>
+</div>
+<div id="cv"></div>
+<div id="panel">
+  <h2 style="font-size:14px;color:var(--blue)">排产对比</h2>
+  <div id="cmp"></div>
+  <h2 style="font-size:14px;color:var(--blue)">工序回放</h2>
+  <div id="steps"></div>
+</div>
+<div id="ganttbar"><div id="gantt"></div></div>
+<script src="js/three.min.js"></script>
+<script src="js/OrbitControls.js"></script>
+<script src="js/g3_demo.js"></script>
+</body>
+</html>
