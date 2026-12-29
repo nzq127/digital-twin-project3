@@ -32,7 +32,7 @@ def render(dxf_path, svg_path, white_bg=True):
 def main():
     cad = BASE / "CAD_Models"
     rend = cad / "render"
-    targets = [cad / "workshop.dxf", cad / "fastener_blocks.dxf"]
+    targets = [cad / "workshop.dxf", cad / "workshop_3d.dxf", cad / "fastener_blocks.dxf"]
     for pdir in sorted((cad / "presets").iterdir()) if (cad / "presets").exists() else []:
         targets += [pdir / "gearbox_asm.dxf", pdir / "gearbox_3d.dxf",
                     pdir / "part_gear.dxf", pdir / "part_shaft.dxf",

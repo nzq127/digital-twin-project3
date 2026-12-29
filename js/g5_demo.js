@@ -12,6 +12,7 @@ let L = null, CALC = null, SCHED = null;
 let stage = -1, running = false, speed = 1, msgs = 0;
 let stripes = [], token = null, tokenT = 0;
 const nodes = {}, stations = {}, $ = (id) => document.getElementById(id);
+const g5chips = [];
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x14181e);
 const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 2000);
@@ -65,6 +66,9 @@ function build() {
     stations[m] = grp;
     const sp = chipLabel(m, "#fdba74");
     sp.position.set(bx + 1.2, 2.2, 1.6);
+    sp.userData.pkg = PKG_GEARBOX;
+    sp.userData.title = m;
+    g5chips.push(sp);
     scene.add(sp);
   }
   const belt = new THREE.Mesh(new THREE.BoxGeometry(56, 0.4, 2.4),
@@ -84,6 +88,9 @@ function build() {
     nodes[id] = grp;
     const sp = chipLabel(label, "#e6edf7");
     sp.position.set(x + 1.2, 2.2, z + 1.6);
+    sp.userData.pkg = PKG_WORKSHOP;
+    sp.userData.title = label;
+    g5chips.push(sp);
     scene.add(sp);
   };
   mk("mes", -30, -6, "MES 订单源");
@@ -252,7 +259,14 @@ window.addEventListener("DOMContentLoaded", () => {
         running = false; clearInterval(runTimer); msgs = 0; stage = -1;
         setStage(0); renderKpi();
       });
-      $("speed").addEventListener("change", (e) => { speed = +e.target.value; });
+      const ray5 = new THREE.Raycaster(), m5 = new THREE.Vector2();
+  renderer.domElement.addEventListener("click", (e) => {
+    m5.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+    ray5.setFromCamera(m5, camera);
+    const hits = ray5.intersectObjects(g5chips, false);
+    if (hits.length) openCadPopup(hits[0].object.userData.title, hits[0].object.userData.pkg);
+  });
+  $("speed").addEventListener("change", (e) => { speed = +e.target.value; });
       createTour([
         { title: "① 订单：MES 任务单", caption: "车间收到 JSON 订单：m=2、z1=24、z2=72——整条管道的起点。", action: () => setStage(0) },
         { title: "② 参数化：齿轮箱诞生", caption: "齿轮公式 d=mz、da=m(z+2) 算出齿轮副，传送带上出现齿轮箱模型。", action: () => setStage(1) },

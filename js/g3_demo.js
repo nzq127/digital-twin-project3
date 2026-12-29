@@ -22,6 +22,7 @@ const STATION_POS = {
 let L = null, BASE = null, steps = [], makespan = 0, expanded = 0;
 let simT = 0, playing = false, speed = 1, fault = null;
 const stations = {}, $ = (id) => document.getElementById(id);
+const g3chips = [];
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x14181e);
 const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 2000);
@@ -124,6 +125,9 @@ function build3d() {
     scene.add(lamp);
     const sp = chipLabel(m, "#fbbf24");
     sp.position.set(px(x) + 1.4, 2.2, pz(y) + 1.4);
+    sp.userData.pkg = PKG_GEARBOX;
+    sp.userData.title = m;
+    g3chips.push(sp);
     scene.add(sp);
   }
   agv = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.7, 1.1),
@@ -226,6 +230,13 @@ window.addEventListener("DOMContentLoaded", () => {
         { title: "④ 注入故障：机床坏了怎么办", caption: "选 CNC 点「注入故障」：A* 重新搜索，makespan 变长但仍是故障下最优。", action: () => { $("fdm").value = "CNC"; $("fault").click(); } },
         { title: "⑤ 看三栏对比", caption: "基线 / A* / A*+故障 三列 makespan 对比——优化有效性的证据。", action: () => {} },
       ], { accent: "#fbbf24", border: "#b45309" });
+      const ray3 = new THREE.Raycaster(), m3 = new THREE.Vector2();
+      renderer.domElement.addEventListener("click", (e) => {
+        m3.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+        ray3.setFromCamera(m3, camera);
+        const hits = ray3.intersectObjects(g3chips, false);
+        if (hits.length) openCadPopup(hits[0].object.userData.title, hits[0].object.userData.pkg);
+      });
       setInterval(tick, 100);
       animate();
     });

@@ -7,6 +7,7 @@ const counts = { order: 0, telemetry: 0, temp: 0, cmd: 0 };
 const lastPayload = {};
 const particles = [];
 const nodes = {};
+const g4chips = [];
 const $ = (id) => document.getElementById(id);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x14181e);
@@ -72,6 +73,9 @@ function buildNodes() {
     nodes[id] = g;
     const sp = chipLabel(label, "#e6edf7");
     sp.position.set(x, 5.4, z);
+    sp.userData.pkg = (id.startsWith("CNC") || id === "asm") ? PKG_GEARBOX : PKG_WORKSHOP;
+    sp.userData.title = label;
+    g4chips.push(sp);
     scene.add(sp);
     if (id !== "broker") {
       scene.add(new THREE.Line(
@@ -214,6 +218,13 @@ window.addEventListener("DOMContentLoaded", () => {
       $("mqtt-badge").textContent = "MQTT：本地回退";
       $("mqtt-badge").className = "badge err";
     }
+  });
+  const ray4 = new THREE.Raycaster(), m4 = new THREE.Vector2();
+  renderer.domElement.addEventListener("click", (e) => {
+    m4.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+    ray4.setFromCamera(m4, camera);
+    const hits = ray4.intersectObjects(g4chips, false);
+    if (hits.length) openCadPopup(hits[0].object.userData.title, hits[0].object.userData.pkg);
   });
   $("sim").addEventListener("click", (e) => {
     sim = !sim;
