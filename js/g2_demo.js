@@ -1,7 +1,7 @@
 /* G2 数据管道 3D 透视 v2：体素栅格 + 四阶段图层 + 单元格归属 + AGV 回放 */
 const S = 0.02;
 let L = null, Q = null, CSV = null, running = false, speed = 1;
-let stage = 4, agv = null, pathPts = [], pathIdx = 0;
+let stage = 4, agv = null, pathPts = [], pathIdx = 0, scanDot = null, scanT = 0;
 const layers = { boxes: null, voxels: null, journey: null, wp: null };
 const $ = (id) => document.getElementById(id);
 const scene = new THREE.Scene();
@@ -14,10 +14,10 @@ const W = (x, y) => [(x - 0) * S, (y - 0) * S]; // 原点偏移在 build 时统�
 function init() {
   renderer.setSize(innerWidth, innerHeight);
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.shadowMap.enabled = true;
   $("cv").appendChild(renderer.domElement);
-  makeEnvironment(scene);
-  camera.position.set(20, 18, 30);
+  makeEnvironment(scene, { bg: 0x0a1428, floor: null, grid: 0x1e4a6e, gridOpacity: 0.5,
+    sky: 0xbfe3ff, ground: 0x0a1428, hemi: 0.9, sunIntensity: 0.5 });
+  camera.position.set(0, 30, 26);
   controls.target.set(0, 0, 0);
   controls.update();
 }
@@ -48,23 +48,29 @@ function build() {
 
   for (const z of L.zones) {
     const [x0, y0, x1, y1] = z.rect;
-    const box = new THREE.Mesh(new THREE.BoxGeometry((x1 - x0) * S, 0.1, (y1 - y0) * S),
-      new THREE.MeshStandardMaterial({ color: zc[z.name], transparent: true, opacity: 0.15 }));
-    box.position.set(px((x0 + x1) / 2), 0.05, pz((y0 + y1) / 2));
+    const box = new THREE.Mesh(new THREE.BoxGeometry((x1 - x0) * S, 0.06, (y1 - y0) * S),
+      new THREE.MeshStandardMaterial({ color: zc[z.name], transparent: true, opacity: 0.1 }));
+    box.position.set(px((x0 + x1) / 2), 0.03, pz((y0 + y1) / 2));
     layers.boxes.add(box);
-    rails(layers.boxes, px(x0), pz(y0), px(x1), pz(y1));
-    const sp = chipLabel(z.name, "#" + zc[z.name].toString(16).padStart(6, "0"));
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(box.geometry),
+      new THREE.LineBasicMaterial({ color: 0x22d3ee }));
+    edges.position.copy(box.position);
+    layers.boxes.add(edges);
+    const sp = chipLabel(z.name, "#7dd3fc");
     sp.position.set(px((x0 + x1) / 2), 2.2, pz((y0 + y1) / 2));
     layers.boxes.add(sp);
   }
   for (const o of L.obstacles) {
     const [x0, y0, x1, y1] = o.bbox;
-    const mesh = makeMachine(layers.boxes, px((x0 + x1) / 2), pz((y0 + y1) / 2), machineTypeFor(o.label));
-    mesh.userData.cell = null;
+    const wf = new THREE.Mesh(new THREE.BoxGeometry((x1 - x0) * S, 1.4, (y1 - y0) * S),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.6 }));
+    wf.position.set(px((x0 + x1) / 2), 0.7, pz((y0 + y1) / 2));
+    wf.userData.cell = null;
+    layers.boxes.add(wf);
   }
   for (const [c, r] of L.blocked) {
     const v = new THREE.Mesh(new THREE.BoxGeometry(cell * S * 0.8, 0.7, cell * S * 0.8),
-      new THREE.MeshStandardMaterial({ color: 0xb91c1c, transparent: true, opacity: 0.85 }));
+      new THREE.MeshStandardMaterial({ color: 0xb91c1c, emissive: 0x7f1d1d, emissiveIntensity: 0.4, transparent: true, opacity: 0.6 }));
     v.position.set(px(ox + (c + 0.5) * cell), 0.35, pz(oy + (r + 0.5) * cell));
     v.userData.cell = [c, r];
     layers.voxels.add(v);
@@ -93,6 +99,9 @@ function build() {
   agv.position.copy(pathPts[0] || new THREE.Vector3());
   agv.position.y = 0.45;
   layers.journey.add(agv);
+  scanDot = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 12),
+    new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x22d3ee, emissiveIntensity: 0.9 }));
+  layers.journey.add(scanDot);
   applyStage();
 }
 
@@ -162,6 +171,10 @@ function animate() {
     const i = Math.floor(pathIdx);
     agv.position.lerp(pathPts[i], 0.6);
     $("tick").textContent = "path idx " + i + "/" + pathPts.length;
+  }
+  if (scanDot && pathPts.length) {
+    scanT += 0.02 * speed;
+    scanDot.position.copy(pathPts[Math.floor(scanT) % pathPts.length]).setY(0.5);
   }
   controls.update();
   renderer.render(scene, camera);

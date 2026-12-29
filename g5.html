@@ -8,16 +8,18 @@
 <style>
   body { overflow: hidden; }
   #topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 5; display: flex; gap: 8px;
-    align-items: center; padding: 8px 14px; background: rgba(11,18,32,.92); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-  #topbar h1 { font-size: 15px; margin: 0 8px 0 0; }
+    align-items: center; padding: 8px 14px; background: rgba(30,18,8,.92); border-bottom: 1px solid #c2410c; flex-wrap: wrap; }
+  #topbar h1 { font-size: 15px; margin: 0 8px 0 0; color: #fdba74; }
   #cv { position: fixed; inset: 0; }
-  #panel { position: fixed; right: 10px; top: 56px; bottom: 10px; width: 320px; z-index: 5;
-    overflow: auto; background: rgba(17,26,38,.92); border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: 12.5px; }
-  #stages { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
-  .st { padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 12px;
-    background: var(--card); cursor: pointer; }
-  .st.done { border-color: var(--ok); color: var(--ok); }
-  .st.act { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+  #topline { position: fixed; top: 50px; left: 0; right: 0; z-index: 5; display: flex; gap: 6px;
+    align-items: center; padding: 6px 14px; background: rgba(30,18,8,.88); border-bottom: 1px solid #7c2d12; }
+  #stages { display: flex; gap: 6px; flex-wrap: wrap; }
+  .st { padding: 5px 12px; border: 1px solid #7c2d12; border-radius: 8px; font-size: 12px;
+    background: rgba(40,24,10,.9); color: #fdba74; cursor: pointer; }
+  .st.done { border-color: #2ea043; color: #2ea043; }
+  .st.act { background: #c2410c; border-color: #fdba74; color: #fff; }
+  #panel { position: fixed; right: 10px; top: 96px; bottom: 10px; width: 320px; z-index: 5;
+    overflow: auto; background: rgba(34,20,10,.92); border: 1px solid #c2410c; border-radius: 10px; padding: 10px; font-size: 12.5px; }
   #kpi { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 </style>
 </head>
@@ -30,11 +32,9 @@
   <a class="badge" href="index.html" style="text-decoration:none">← 主控制台</a>
 </div>
 <div id="cv"></div>
+<div id="topline"><div id="stages"></div></div>
 <div id="panel">
-  <h2 style="font-size:14px;color:var(--blue)">六阶段管道</h2>
-  <div id="stages"></div>
-  <div id="stage-desc" class="muted"></div>
-  <h2 style="font-size:14px;color:var(--blue)">全链路 KPI</h2>
+  <h2 style="font-size:14px;color:#fdba74">全链路 KPI</h2>
   <div id="kpi"></div>
   <h2 style="font-size:14px;color:var(--blue)">阶段产物</h2>
   <div id="arts"></div>

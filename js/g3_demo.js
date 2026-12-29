@@ -80,7 +80,8 @@ function init3d() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   $("cv").appendChild(renderer.domElement);
-  makeEnvironment(scene);
+  makeEnvironment(scene, { bg: 0x05070c, floor: 0x14181f, grid: 0x1f2937, gridOpacity: 0.25,
+    sky: 0x94a3b8, ground: 0x05070c, hemi: 0.5, sunIntensity: 0.6 });
   camera.position.set(20, 20, 34);
   controls.target.set(0, 0, 0);
   controls.update();
@@ -104,17 +105,24 @@ function build3d() {
   const zc = { 原料库: 0x3b82f6, CNC加工: 0xf59e0b, 装配区: 0x10b981, 成品库: 0x8b5cf6, 充电桩: 0xef4444 };
   for (const z of L.zones) {
     const [x0, y0, x1, y1] = z.rect;
-    const box = new THREE.Mesh(new THREE.BoxGeometry((x1 - x0) * S, 0.1, (y1 - y0) * S),
-      new THREE.MeshStandardMaterial({ color: zc[z.name], transparent: true, opacity: 0.15 }));
-    box.position.set(px((x0 + x1) / 2), 0.05, pz((y0 + y1) / 2));
+    const box = new THREE.Mesh(new THREE.BoxGeometry((x1 - x0) * S, 0.08, (y1 - y0) * S),
+      new THREE.MeshStandardMaterial({ color: zc[z.name], transparent: true, opacity: 0.08 }));
+    box.position.set(px((x0 + x1) / 2), 0.04, pz((y0 + y1) / 2));
     scene.add(box);
-    rails(scene, px(x0), pz(y0), px(x1), pz(y1));
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(box.geometry),
+      new THREE.LineBasicMaterial({ color: zc[z.name] }));
+    edges.position.copy(box.position);
+    scene.add(edges);
   }
   for (const m of MACHINES) {
     const [x, y] = STATION_POS[m];
     const grp = makeMachine(scene, px(x), pz(y), machineTypeFor(m));
     stations[m] = grp;
-    const sp = chipLabel(m, "#5eead4");
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12),
+      new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 0.9 }));
+    lamp.position.set(px(x), 2.6, pz(y));
+    scene.add(lamp);
+    const sp = chipLabel(m, "#fbbf24");
     sp.position.set(px(x) + 1.4, 2.2, pz(y) + 1.4);
     scene.add(sp);
   }

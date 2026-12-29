@@ -17,20 +17,21 @@ function styleMats() {
   };
 }
 
-function makeEnvironment(scene) {
-  scene.background = new THREE.Color(STYLE.bg);
+function makeEnvironment(scene, opts) {
+  const o = opts || {};
+  scene.background = new THREE.Color(o.bg !== undefined ? o.bg : STYLE.bg);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 300),
-    new THREE.MeshStandardMaterial({ color: STYLE.floor, roughness: 0.95 }));
+    new THREE.MeshStandardMaterial({ color: o.floor !== undefined ? o.floor : STYLE.floor, roughness: 0.95 }));
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
-  scene.add(floor);
-  const grid = new THREE.GridHelper(400, 200, STYLE.grid, STYLE.grid);
+  if (o.floor !== null) scene.add(floor);
+  const grid = new THREE.GridHelper(400, 200, o.grid || STYLE.grid, o.grid || STYLE.grid);
   grid.material.transparent = true;
-  grid.material.opacity = 0.35;
+  grid.material.opacity = o.gridOpacity !== undefined ? o.gridOpacity : 0.35;
   grid.position.y = 0.02;
   scene.add(grid);
-  scene.add(new THREE.HemisphereLight(0xdfe8f0, 0x30363d, 0.75));
-  const dir = new THREE.DirectionalLight(0xffffff, 0.95);
+  scene.add(new THREE.HemisphereLight(o.sky || 0xdfe8f0, o.ground || 0x30363d, o.hemi !== undefined ? o.hemi : 0.75));
+  const dir = new THREE.DirectionalLight(o.sun || 0xffffff, o.sunIntensity !== undefined ? o.sunIntensity : 0.95);
   dir.position.set(60, 90, 40);
   dir.castShadow = true;
   dir.shadow.mapSize.set(2048, 2048);

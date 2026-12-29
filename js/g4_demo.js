@@ -35,49 +35,57 @@ function init3d() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   $("cv").appendChild(renderer.domElement);
-  makeEnvironment(scene);
-  camera.position.set(18, 16, 28);
+  makeEnvironment(scene, { bg: 0x06080d, floor: null, grid: 0x111827, gridOpacity: 0.3,
+    sky: 0xa5b4fc, ground: 0x06080d, hemi: 0.6, sunIntensity: 0.4 });
+  camera.position.set(0, 16, 30);
   controls.target.set(0, 2, 0);
   controls.update();
 }
 
+function tower(x, z, color) {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, 0.4, 24),
+    new THREE.MeshStandardMaterial({ color: 0x1f2937, metalness: 0.4 }));
+  base.position.y = 0.2;
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 3.2, 16),
+    new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6, roughness: 0.4 }));
+  shaft.position.y = 1.8;
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 16),
+    new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.7 }));
+  bulb.position.y = 3.6;
+  const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.4, 8),
+    new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }));
+  ant.position.y = 4.5;
+  g.add(base, shaft, bulb, ant);
+  g.position.set(x, 0, z);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  scene.add(g);
+  return g;
+}
+
 function buildNodes() {
-  const zone = (n) => (L.zones.find((z) => z.name === n) || {}).rect;
-  const c = (r) => [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2];
-  const zc = { 原料库: 0x3b82f6, CNC加工: 0xf59e0b, 装配区: 0x10b981, 成品库: 0x8b5cf6, 充电桩: 0xef4444 };
-  for (const z of L.zones) {
-    const [x0, y0, x1, y1] = z.rect;
-    const plate = new THREE.Mesh(new THREE.BoxGeometry((x1 - x0) * S, 0.1, (y1 - y0) * S),
-      new THREE.MeshStandardMaterial({ color: zc[z.name], transparent: true, opacity: 0.15 }));
-    plate.position.copy(wx((x0 + x1) / 2, (y0 + y1) / 2, 0.05));
-    scene.add(plate);
-    rails(scene, wx(x0, 0, 0).x, wx(0, y0, 0).z, wx(x1, 0, 0).x, wx(0, y1, 0).z);
-  }
-  const defs = [
-    ["broker", zone("CNC加工"), "MQTT Broker"],
-    ["dashboard", zone("充电桩"), "仪表板/订阅端"],
-    ["mes", zone("原料库"), "MES 订单源"],
-    ["asm", zone("装配区"), "装配台/订阅端"],
-  ];
-  for (const [id, rect, label] of defs) {
-    const [x, y] = c(rect);
-    const grp = makeMachine(scene, wx(x, 0, 0).x, wx(0, y, 0).z, id === "asm" ? "table" : "station");
-    scene.add(grp);
-    nodes[id] = grp;
+  const R = 14;
+  const place = (id, ang, color, label) => {
+    const x = id === "broker" ? 0 : Math.cos(ang) * R;
+    const z = id === "broker" ? 0 : Math.sin(ang) * R;
+    const g = tower(x, z, color);
+    nodes[id] = g;
     const sp = chipLabel(label, "#e6edf7");
-    sp.position.set(wx(x, 0, 0).x + 1.4, 2.2, wx(0, y, 0).z + 1.4);
+    sp.position.set(x, 5.4, z);
     scene.add(sp);
-  }
-  for (const o of L.obstacles) {
-    if (!o.label || !o.label.startsWith("CNC")) continue;
-    const [x, y] = [(o.bbox[0] + o.bbox[2]) / 2, (o.bbox[1] + o.bbox[3]) / 2];
-    const grp = makeMachine(scene, wx(x, 0, 0).x, wx(0, y, 0).z, "cnc");
-    scene.add(grp);
-    nodes[o.label] = grp;
-    const sp = chipLabel(o.label, "#8fa3b8");
-    sp.position.set(wx(x, 0, 0).x + 1.4, 2.2, wx(0, y, 0).z + 1.4);
-    scene.add(sp);
-  }
+    if (id !== "broker") {
+      scene.add(new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x, 3.6, z), new THREE.Vector3(0, 3.6, 0)]),
+        new THREE.LineBasicMaterial({ color: 0x3b2f63 })));
+    }
+  };
+  place("broker", 0, 0x5eead4, "MQTT Broker");
+  place("dashboard", 0, 0x22c55e, "仪表板/订阅端");
+  place("mes", Math.PI / 2, 0xf59e0b, "MES 订单源");
+  place("asm", Math.PI, 0xfbbf24, "装配台/订阅端");
+  place("CNC_01", Math.PI * 1.25, 0x8494a8, "CNC_01");
+  place("CNC_02", Math.PI * 1.5, 0x8494a8, "CNC_02");
+  place("CNC_03", Math.PI * 1.75, 0x8494a8, "CNC_03");
 }
 
 function spawn(topic, fromId, toId, payload) {

@@ -10,6 +10,7 @@ const STAGES = [
 ];
 let L = null, CALC = null, SCHED = null;
 let stage = -1, running = false, speed = 1, msgs = 0;
+let stripes = [], token = null, tokenT = 0;
 const nodes = {}, stations = {}, $ = (id) => document.getElementById(id);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x14181e);
@@ -39,8 +40,9 @@ function init3d() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   $("cv").appendChild(renderer.domElement);
-  makeEnvironment(scene);
-  camera.position.set(18, 16, 28);
+  makeEnvironment(scene, { bg: 0x241a12, floor: 0x3a2f26, grid: 0x584a38, gridOpacity: 0.25,
+    sky: 0xffd9b0, ground: 0x2a1d12, hemi: 0.8, sunIntensity: 0.9 });
+  camera.position.set(0, 10, 34);
   controls.target.set(0, 2, 0);
   controls.update();
 }
@@ -54,30 +56,39 @@ function build() {
       new THREE.MeshStandardMaterial({ color: zc[z.name], transparent: true, opacity: 0.15 }));
     box.position.copy(wx((x0 + x1) / 2, (y0 + y1) / 2, 0.05));
     scene.add(box);
-    rails(scene, wx(x0, 0, 0).x, wx(0, y0, 0).z, wx(x1, 0, 0).x, wx(0, y1, 0).z);
   }
   const MACH = [...new Set(SCHED.steps.map((s) => s.machine))];
-  const pos = { 滚齿机: [-80, 100], CNC: [0, 100], 质检台: [0, -100], 领料台: [-300, 100], 装配台: [300, 100], 成品库: [580, 100], 充电桩: [810, 60] };
   for (const m of MACH) {
-    const [x, y] = pos[m] || [0, 0];
-    const grp = makeMachine(scene, wx(x, 0, 0).x, wx(0, y, 0).z, machineTypeFor(m));
+    const i = MACH.indexOf(m);
+    const bx = -24 + i * 8;
+    const grp = makeMachine(scene, bx, 0, machineTypeFor(m));
     stations[m] = grp;
-    const sp = chipLabel(m, "#5eead4");
-    sp.position.set(wx(x, 0, 0).x + 1.4, 2.2, wx(0, y, 0).z + 1.4);
+    const sp = chipLabel(m, "#fdba74");
+    sp.position.set(bx + 1.2, 2.2, 1.6);
     scene.add(sp);
   }
-  const mk = (id, rect, label) => {
-    const [x, y] = c(rect);
-    const grp = makeMachine(scene, wx(x, 0, 0).x, wx(0, y, 0).z, "station");
+  const belt = new THREE.Mesh(new THREE.BoxGeometry(56, 0.4, 2.4),
+    new THREE.MeshStandardMaterial({ color: 0x44403c, metalness: 0.3, roughness: 0.7 }));
+  belt.position.set(0, 0.3, 0);
+  scene.add(belt);
+  for (let i = 0; i < 14; i++) {
+    const st = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.06, 2.2),
+      new THREE.MeshStandardMaterial({ color: 0xfdba74 }));
+    st.position.set(-28 + i * 4, 0.52, 0);
+    scene.add(st);
+    stripes.push(st);
+  }
+  const mk = (id, x, z, label) => {
+    const grp = makeMachine(scene, x, z, "station");
     scene.add(grp);
     nodes[id] = grp;
     const sp = chipLabel(label, "#e6edf7");
-    sp.position.set(wx(x, 0, 0).x + 1.4, 2.2, wx(0, y, 0).z + 1.4);
+    sp.position.set(x + 1.2, 2.2, z + 1.6);
     scene.add(sp);
   };
-  mk("mes", zone("原料库"), "MES 订单源");
-  mk("broker", zone("CNC加工"), "MQTT Broker");
-  mk("dash", zone("充电桩"), "仪表板");
+  mk("mes", -30, -6, "MES 订单源");
+  mk("broker", 0, -6, "MQTT Broker");
+  mk("dash", 30, -6, "仪表板");
   // 齿轮箱 mini 模型（阶段2出现）
   gearbox = new THREE.Group();
   const K = 0.05;
@@ -100,19 +111,14 @@ function build() {
       gearbox.add(t);
     }
   }
-  gearbox.position.copy(wx(300, 0, 2.6));
+  gearbox.position.set(-8, 2.8, 0);
   gearbox.visible = false;
   scene.add(gearbox);
-  agv = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.7, 1.1),
-    new THREE.MeshStandardMaterial({ color: 0xfbbf24 }));
-  agv.visible = false;
-  scene.add(agv);
-  pathPts = [];
-  for (let i = 0; i < L.journey.length - 1; i++) {
-    const seg = bfs(L.waypoints[L.journey[i]], L.waypoints[L.journey[i + 1]]);
-    for (const [cc, rr] of seg) pathPts.push(wx(L.grid.origin[0] + (cc + 0.5) * L.grid.cell, L.grid.origin[1] + (rr + 0.5) * L.grid.cell, 0.4));
-  }
-  agv.position.copy(pathPts[0] || wx(0, 0, 0.4));
+  token = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.9, 1.2),
+    new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.4 }));
+  token.position.set(-24, 0.95, 0);
+  token.visible = false;
+  scene.add(token);
 }
 function bfs(start, goal) {
   const g = L.grid, cols = g.cols, rows = g.rows;
@@ -166,9 +172,10 @@ function setStage(i) {
   document.querySelectorAll(".st").forEach((b, bi) => {
     b.className = "st" + (bi < i ? " done" : bi === i ? " act" : "");
   });
-  $("stage-desc").textContent = STAGES[i][2];
+  const sd = $("stage-desc");
+  if (sd) sd.textContent = STAGES[i][2];
   gearbox.visible = i >= 1;
-  agv.visible = i >= 3;
+  if (token) token.visible = i >= 3;
   nodeGlow("mes", i === 0);
   nodeGlow("dash", i === 5);
   if (i === 5) renderKpi();
@@ -204,9 +211,13 @@ function tickFx() {
       setGlow(s.machine, true);
     }
   }
-  if (stage >= 3 && pathPts.length) {
-    pathIdx = (pathIdx + 0.3 * speed) % pathPts.length;
-    agv.position.lerp(pathPts[Math.floor(pathIdx)], 0.5);
+  if (stage >= 3 && token) {
+    tokenT += 0.25 * speed;
+    token.position.x = -24 + (tokenT % 48);
+  }
+  for (const st of stripes) {
+    st.position.x += 0.06 * speed;
+    if (st.position.x > 28) st.position.x -= 56;
   }
   if (stage >= 4 && Math.random() < 0.06 * speed) {
     spawnParticle(Object.keys(stations)[Math.floor(Math.random() * Object.keys(stations).length)], "telemetry");
