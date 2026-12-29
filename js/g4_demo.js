@@ -33,12 +33,9 @@ function labelSprite(text, color) {
 function init3d() {
   renderer.setSize(innerWidth, innerHeight);
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
   $("cv").appendChild(renderer.domElement);
-  scene.add(new THREE.AmbientLight(0xffffff, 0.55));
-  const d = new THREE.DirectionalLight(0xffffff, 0.8);
-  d.position.set(30, 60, 40);
-  scene.add(d);
-  scene.add(new THREE.GridHelper(200, 100, 0x2a3648, 0x1c2634));
+  makeEnvironment(scene);
   camera.position.set(18, 16, 28);
   controls.target.set(0, 2, 0);
   controls.update();
@@ -47,32 +44,38 @@ function init3d() {
 function buildNodes() {
   const zone = (n) => (L.zones.find((z) => z.name === n) || {}).rect;
   const c = (r) => [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2];
+  const zc = { 原料库: 0x3b82f6, CNC加工: 0xf59e0b, 装配区: 0x10b981, 成品库: 0x8b5cf6, 充电桩: 0xef4444 };
+  for (const z of L.zones) {
+    const [x0, y0, x1, y1] = z.rect;
+    const plate = new THREE.Mesh(new THREE.BoxGeometry((x1 - x0) * S, 0.1, (y1 - y0) * S),
+      new THREE.MeshStandardMaterial({ color: zc[z.name], transparent: true, opacity: 0.15 }));
+    plate.position.copy(wx((x0 + x1) / 2, (y0 + y1) / 2, 0.05));
+    scene.add(plate);
+    rails(scene, wx(x0, 0, 0).x, wx(0, y0, 0).z, wx(x1, 0, 0).x, wx(0, y1, 0).z);
+  }
   const defs = [
-    ["broker", c(zone("CNC加工")), 0x5eead4, "MQTT Broker", 0.9],
-    ["dashboard", c(zone("充电桩")), 0xa78bfa, "仪表板/订阅端", 0.8],
-    ["mes", c(zone("原料库")), 0xf59e0b, "MES 订单源", 0.7],
-    ["asm", c(zone("装配区")), 0xfbbf24, "装配台/订阅端", 0.6],
+    ["broker", zone("CNC加工"), "MQTT Broker"],
+    ["dashboard", zone("充电桩"), "仪表板/订阅端"],
+    ["mes", zone("原料库"), "MES 订单源"],
+    ["asm", zone("装配区"), "装配台/订阅端"],
   ];
-  for (const [id, [x, y], color, label, r] of defs) {
-    const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 24),
-      new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.25 }));
-    mesh.position.copy(wx(x, y, 2.5));
-    scene.add(mesh);
-    nodes[id] = mesh;
-    const sp = labelSprite(label, "#" + color.toString(16).padStart(6, "0"));
-    sp.position.copy(wx(x, y, 4.4));
+  for (const [id, rect, label] of defs) {
+    const [x, y] = c(rect);
+    const grp = makeMachine(scene, wx(x, 0, 0).x, wx(0, y, 0).z, id === "asm" ? "table" : "station");
+    scene.add(grp);
+    nodes[id] = grp;
+    const sp = chipLabel(label, "#e6edf7");
+    sp.position.set(wx(x, 0, 0).x + 1.4, 2.2, wx(0, y, 0).z + 1.4);
     scene.add(sp);
   }
   for (const o of L.obstacles) {
     if (!o.label || !o.label.startsWith("CNC")) continue;
     const [x, y] = [(o.bbox[0] + o.bbox[2]) / 2, (o.bbox[1] + o.bbox[3]) / 2];
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.6, 2.4),
-      new THREE.MeshStandardMaterial({ color: 0x8494a8, metalness: 0.4 }));
-    mesh.position.copy(wx(x, y, 1.4));
-    scene.add(mesh);
-    nodes[o.label] = mesh;
-    const sp = labelSprite(o.label, "#8fa3b8");
-    sp.position.copy(wx(x, y, 3.0));
+    const grp = makeMachine(scene, wx(x, 0, 0).x, wx(0, y, 0).z, "cnc");
+    scene.add(grp);
+    nodes[o.label] = grp;
+    const sp = chipLabel(o.label, "#8fa3b8");
+    sp.position.set(wx(x, 0, 0).x + 1.4, 2.2, wx(0, y, 0).z + 1.4);
     scene.add(sp);
   }
 }
@@ -84,6 +87,7 @@ function spawn(topic, fromId, toId, payload) {
   const p0 = (nodes[fromId] || nodes.broker).position.clone();
   const p1 = nodes.broker.position.clone();
   const p2 = (nodes[toId] || nodes.dashboard).position.clone();
+  p0.y += 2.0; p1.y += 2.0; p2.y += 2.0;
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10),
     new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.6 }));
   mesh.position.copy(p0);
@@ -92,8 +96,11 @@ function spawn(topic, fromId, toId, payload) {
   logLine(topic, payload);
   renderTopics();
   if (topic === "temp" && payload.tempC > threshold) {
-    nodes.dashboard.material = new THREE.MeshStandardMaterial({ color: 0xf85149, emissive: 0x7a1216, emissiveIntensity: 0.6 });
-    setTimeout(() => { nodes.dashboard.material = new THREE.MeshStandardMaterial({ color: 0xa78bfa, emissive: 0xa78bfa, emissiveIntensity: 0.25 }); }, 2500);
+    const flash = (color, emissive) => nodes.dashboard.traverse((o) => {
+      if (o.isMesh) o.material = new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: 0.4 });
+    });
+    flash(0xf85149, 0x7a1216);
+    setTimeout(() => flash(0xb9c2cc, 0x000000), 2500);
     logLine("ALARM", `温度 ${payload.tempC}°C > 阈值 ${threshold}°C → 仪表板变红`);
   }
 }

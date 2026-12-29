@@ -14,12 +14,9 @@ const W = (x, y) => [(x - 0) * S, (y - 0) * S]; // 原点偏移在 build 时统�
 function init() {
   renderer.setSize(innerWidth, innerHeight);
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
   $("cv").appendChild(renderer.domElement);
-  scene.add(new THREE.AmbientLight(0xffffff, 0.55));
-  const d = new THREE.DirectionalLight(0xffffff, 0.8);
-  d.position.set(30, 60, 40);
-  scene.add(d);
-  scene.add(new THREE.GridHelper(200, 100, 0x2a3648, 0x1c2634));
+  makeEnvironment(scene);
   camera.position.set(20, 18, 30);
   controls.target.set(0, 0, 0);
   controls.update();
@@ -51,28 +48,22 @@ function build() {
 
   for (const z of L.zones) {
     const [x0, y0, x1, y1] = z.rect;
-    const box = new THREE.Mesh(new THREE.BoxGeometry((x1 - x0) * S, 0.2, (y1 - y0) * S),
-      new THREE.MeshStandardMaterial({ color: zc[z.name], transparent: true, opacity: 0.25 }));
-    box.position.set(px((x0 + x1) / 2), 0.1, pz((y0 + y1) / 2));
+    const box = new THREE.Mesh(new THREE.BoxGeometry((x1 - x0) * S, 0.1, (y1 - y0) * S),
+      new THREE.MeshStandardMaterial({ color: zc[z.name], transparent: true, opacity: 0.15 }));
+    box.position.set(px((x0 + x1) / 2), 0.05, pz((y0 + y1) / 2));
     layers.boxes.add(box);
-    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(box.geometry),
-      new THREE.LineBasicMaterial({ color: zc[z.name] }));
-    edges.position.copy(box.position);
-    layers.boxes.add(edges);
-    const sp = labelSprite(z.name, "#" + zc[z.name].toString(16).padStart(6, "0"));
-    sp.position.set(px((x0 + x1) / 2), 2.6, pz((y0 + y1) / 2));
+    rails(layers.boxes, px(x0), pz(y0), px(x1), pz(y1));
+    const sp = chipLabel(z.name, "#" + zc[z.name].toString(16).padStart(6, "0"));
+    sp.position.set(px((x0 + x1) / 2), 2.2, pz((y0 + y1) / 2));
     layers.boxes.add(sp);
   }
   for (const o of L.obstacles) {
     const [x0, y0, x1, y1] = o.bbox;
-    const box = new THREE.Mesh(new THREE.BoxGeometry((x1 - x0) * S, 1.8, (y1 - y0) * S),
-      new THREE.MeshStandardMaterial({ color: 0x8494a8, metalness: 0.4, roughness: 0.5 }));
-    box.position.set(px((x0 + x1) / 2), 0.9, pz((y0 + y1) / 2));
-    box.userData.cell = null;
-    layers.boxes.add(box);
+    const mesh = makeMachine(layers.boxes, px((x0 + x1) / 2), pz((y0 + y1) / 2), machineTypeFor(o.label));
+    mesh.userData.cell = null;
   }
   for (const [c, r] of L.blocked) {
-    const v = new THREE.Mesh(new THREE.BoxGeometry(cell * S * 0.92, 0.7, cell * S * 0.92),
+    const v = new THREE.Mesh(new THREE.BoxGeometry(cell * S * 0.8, 0.7, cell * S * 0.8),
       new THREE.MeshStandardMaterial({ color: 0xb91c1c, transparent: true, opacity: 0.85 }));
     v.position.set(px(ox + (c + 0.5) * cell), 0.35, pz(oy + (r + 0.5) * cell));
     v.userData.cell = [c, r];
@@ -84,8 +75,8 @@ function build() {
     mk.position.set(px(p[0]), 0.15, pz(p[1]));
     mk.userData.wp = name;
     layers.wp.add(mk);
-    const sp = labelSprite(name, "#5eead4");
-    sp.position.set(px(p[0]), 2.2, pz(p[1]));
+    const sp = chipLabel(name, "#5eead4");
+    sp.position.set(px(p[0]), 2.0, pz(p[1]));
     layers.wp.add(sp);
   }
   pathPts = [];
@@ -209,16 +200,19 @@ window.addEventListener("DOMContentLoaded", () => {
       renderer.domElement.addEventListener("click", (e) => {
         mouse.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
         ray.setFromCamera(mouse, camera);
-        const hits = ray.intersectObjects([...layers.voxels.children, ...layers.boxes.children], false);
+        const hits = ray.intersectObjects([...layers.voxels.children, ...layers.boxes.children], true);
         if (!hits.length) return;
-        const obj = hits[0].object;
+        let obj = hits[0].object;
+        while (obj && !obj.userData.cell && !obj.userData.wp && obj.parent) obj = obj.parent;
         if (obj.userData.cell) cellInfo(obj.userData.cell[0], obj.userData.cell[1]);
         else if (obj.userData.wp) $("cellinfo").innerHTML = `<b>waypoint ${obj.userData.wp}</b>`;
         else {
-          const p = obj.position;
+          const pt = hits[0].point;
           const g = L.grid;
-          const c = Math.round((p.x / S + 12 + g.origin[0]) / g.cell - 0.5);
-          const r = Math.round((p.z / S + 5 + g.origin[1]) / g.cell - 0.5);
+          const x = g.origin[0] + (pt.x + 12) / S;
+          const y = g.origin[1] + (pt.z + 5) / S;
+          const c = Math.floor((x - g.origin[0]) / g.cell);
+          const r = Math.floor((y - g.origin[1]) / g.cell);
           if (c >= 0 && r >= 0 && c < g.cols && r < g.rows) cellInfo(c, r);
         }
       });

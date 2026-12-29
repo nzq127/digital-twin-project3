@@ -78,12 +78,9 @@ function astarJS(down) {
 function init3d() {
   renderer.setSize(innerWidth, innerHeight);
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
   $("cv").appendChild(renderer.domElement);
-  scene.add(new THREE.AmbientLight(0xffffff, 0.55));
-  const d = new THREE.DirectionalLight(0xffffff, 0.8);
-  d.position.set(30, 60, 40);
-  scene.add(d);
-  scene.add(new THREE.GridHelper(200, 100, 0x2a3648, 0x1c2634));
+  makeEnvironment(scene);
   camera.position.set(20, 20, 34);
   controls.target.set(0, 0, 0);
   controls.update();
@@ -107,20 +104,18 @@ function build3d() {
   const zc = { 原料库: 0x3b82f6, CNC加工: 0xf59e0b, 装配区: 0x10b981, 成品库: 0x8b5cf6, 充电桩: 0xef4444 };
   for (const z of L.zones) {
     const [x0, y0, x1, y1] = z.rect;
-    const box = new THREE.Mesh(new THREE.BoxGeometry((x1 - x0) * S, 0.15, (y1 - y0) * S),
-      new THREE.MeshStandardMaterial({ color: zc[z.name], transparent: true, opacity: 0.2 }));
-    box.position.set(px((x0 + x1) / 2), 0.08, pz((y0 + y1) / 2));
+    const box = new THREE.Mesh(new THREE.BoxGeometry((x1 - x0) * S, 0.1, (y1 - y0) * S),
+      new THREE.MeshStandardMaterial({ color: zc[z.name], transparent: true, opacity: 0.15 }));
+    box.position.set(px((x0 + x1) / 2), 0.05, pz((y0 + y1) / 2));
     scene.add(box);
+    rails(scene, px(x0), pz(y0), px(x1), pz(y1));
   }
   for (const m of MACHINES) {
     const [x, y] = STATION_POS[m];
-    const box = new THREE.Mesh(new THREE.BoxGeometry(3, 2, 3),
-      new THREE.MeshStandardMaterial({ color: 0x8494a8, metalness: 0.4, roughness: 0.5 }));
-    box.position.set(px(x), 1, pz(y));
-    scene.add(box);
-    stations[m] = box;
-    const sp = labelSprite(m, "#5eead4");
-    sp.position.set(px(x), 3.2, pz(y));
+    const grp = makeMachine(scene, px(x), pz(y), machineTypeFor(m));
+    stations[m] = grp;
+    const sp = chipLabel(m, "#5eead4");
+    sp.position.set(px(x) + 1.4, 2.2, pz(y) + 1.4);
     scene.add(sp);
   }
   agv = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.7, 1.1),
@@ -135,7 +130,9 @@ function stationPos(m) {
 }
 function setStationState(m, color, emissive) {
   if (!stations[m]) return;
-  stations[m].material = new THREE.MeshStandardMaterial({ color, metalness: 0.4, roughness: 0.5, emissive });
+  stations[m].traverse((o) => {
+    if (o.isMesh) o.material = new THREE.MeshStandardMaterial({ color, metalness: 0.4, roughness: 0.5, emissive });
+  });
 }
 
 function renderCmp() {

@@ -12,18 +12,9 @@ const controls = new THREE.OrbitControls(camera, renderer.domElement);
 function initScene() {
   renderer.setSize(innerWidth, innerHeight);
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
   document.getElementById("cv").appendChild(renderer.domElement);
-  scene.add(new THREE.AmbientLight(0xffffff, 0.55));
-  const dir = new THREE.DirectionalLight(0xffffff, 0.8);
-  dir.position.set(30, 60, 40);
-  scene.add(dir);
-  const grid = new THREE.GridHelper(160, 80, 0x2a3648, 0x1c2634);
-  scene.add(grid);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 120),
-    new THREE.MeshStandardMaterial({ color: 0x171c24 }));
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -0.05;
-  scene.add(ground);
+  makeEnvironment(scene);
   resetCam();
 }
 function resetCam() {
@@ -56,31 +47,26 @@ function buildWorld() {
   for (const z of LAYOUT.zones) {
     const [x0, y0, x1, y1] = z.rect;
     const w = (x1 - x0) * S, d = (y1 - y0) * S;
-    const box = new THREE.Mesh(new THREE.BoxGeometry(w, 0.3, d),
-      new THREE.MeshStandardMaterial({ color: zoneColor(z.name), transparent: true, opacity: 0.28 }));
+    const box = new THREE.Mesh(new THREE.BoxGeometry(w, 0.12, d),
+      new THREE.MeshStandardMaterial({ color: zoneColor(z.name), transparent: true, opacity: 0.15 }));
     const c = toWorld((x0 + x1) / 2, (y0 + y1) / 2);
-    box.position.set(c.x, 0.15, c.z);
+    box.position.set(c.x, 0.06, c.z);
     scene.add(box);
-    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(box.geometry),
-      new THREE.LineBasicMaterial({ color: zoneColor(z.name) }));
-    edges.position.copy(box.position);
-    scene.add(edges);
-    const sp = labelSprite(z.name, "#" + zoneColor(z.name).toString(16).padStart(6, "0"));
-    sp.position.set(c.x, 3.2, c.z);
+    const c0 = toWorld(x0, y0), c1 = toWorld(x1, y1);
+    rails(scene, c0.x, c0.z, c1.x, c1.z);
+    const sp = chipLabel(z.name, "#" + zoneColor(z.name).toString(16).padStart(6, "0"));
+    sp.position.set(c.x, 2.4, c.z);
     scene.add(sp);
   }
   for (const o of LAYOUT.obstacles) {
     if (!o.label) continue;
     const [x0, y0, x1, y1] = o.bbox;
     const c = toWorld((x0 + x1) / 2, (y0 + y1) / 2);
-    const box = new THREE.Mesh(new THREE.BoxGeometry((x1 - x0) * S, 2.2, (y1 - y0) * S),
-      new THREE.MeshStandardMaterial({ color: 0x8494a8, metalness: 0.4, roughness: 0.5 }));
-    box.position.set(c.x, 1.1, c.z);
-    box.userData.dev = o.label;
-    scene.add(box);
-    devices.push({ id: o.label, pos: c.clone(), temp: 62, vib: 2.5, status: "RUNNING", mesh: box, sensor: null });
-    const sp = labelSprite(o.label, "#5eead4");
-    sp.position.set(c.x, 3.0, c.z);
+    const mesh = makeMachine(scene, c.x, c.z, machineTypeFor(o.label));
+    mesh.userData.dev = o.label;
+    devices.push({ id: o.label, pos: c.clone(), temp: 62, vib: 2.5, status: "RUNNING", mesh, sensor: null });
+    const sp = chipLabel(o.label, "#5eead4");
+    sp.position.set(c.x + 1.4, 2.2, c.z + 1.4);
     scene.add(sp);
   }
   const zoneDev = { RAW_BUFFER: "原料库", CMM_01: "装配区", FINISHED_CONVEYOR: "成品库", CHARGE_01: "充电桩" };
@@ -88,14 +74,11 @@ function buildWorld() {
     const z = LAYOUT.zones.find((x) => x.name === zname);
     if (!z) continue;
     const c = toWorld((z.rect[0] + z.rect[2]) / 2, (z.rect[1] + z.rect[3]) / 2);
-    const box = new THREE.Mesh(new THREE.BoxGeometry(3, 1.6, 3),
-      new THREE.MeshStandardMaterial({ color: 0x9aa7b8, metalness: 0.3, roughness: 0.6 }));
-    box.position.set(c.x, 0.8, c.z);
-    box.userData.dev = id;
-    scene.add(box);
-    devices.push({ id, pos: c.clone(), temp: 60, vib: 2.4, status: "RUNNING", mesh: box, sensor: null });
-    const sp = labelSprite(id, "#5eead4");
-    sp.position.set(c.x, 2.6, c.z);
+    const mesh = makeMachine(scene, c.x, c.z, machineTypeFor(id));
+    mesh.userData.dev = id;
+    devices.push({ id, pos: c.clone(), temp: 60, vib: 2.4, status: "RUNNING", mesh, sensor: null });
+    const sp = chipLabel(id, "#5eead4");
+    sp.position.set(c.x + 1.4, 2.2, c.z + 1.4);
     scene.add(sp);
   }
   for (const d of devices) {
@@ -235,7 +218,9 @@ function tickSim() {
     if (Math.random() < 0.004 && d.status === "RUNNING") d.temp += 18;
     if (d.temp > 80 && d.status === "RUNNING") {
       d.status = "ALARM";
-      d.mesh.material = new THREE.MeshStandardMaterial({ color: 0xf85149, emissive: 0x7a1216 });
+      d.mesh.traverse((o) => {
+        if (o.isMesh) o.material = new THREE.MeshStandardMaterial({ color: 0xf85149, emissive: 0x7a1216 });
+      });
     }
   }
   if (pathPts.length && pathIdx < pathPts.length - 1) {
@@ -295,7 +280,7 @@ window.addEventListener("DOMContentLoaded", () => {
   renderer.domElement.addEventListener("click", (e) => {
     mouse.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     ray.setFromCamera(mouse, camera);
-    const hits = ray.intersectObjects(devices.map((d) => d.mesh));
+    const hits = ray.intersectObjects(devices.map((d) => d.mesh), true);
     if (hits.length) {
       const id = hits[0].object.userData.dev;
       const d = devices.find((x) => x.id === id);
