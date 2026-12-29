@@ -56,6 +56,7 @@ def main():
     # 分区/障碍分类：ZONE 图层=可通行区；CNC/ASSEMBLY/OBSTACLE=障碍；
     # WAREHOUSE 面积>20000=库区（可通行），否则=货架障碍
     zones, blocked = [], []
+    obstacles = []
     for r in rects:
         if r.get("open"):
             continue
@@ -66,15 +67,17 @@ def main():
             if t["layer"] == "ANNOT" and x0 <= t["p"][0] <= x1 and y0 <= t["p"][1] <= y1:
                 label = t["t"]
                 break
-        if layer in ("CNC", "ASSEMBLY", "OBSTACLE"):
+        if layer == "ZONE":
+            zones.append({"name": label or layer, "rect": [x0, y0, x1, y1]})
+        elif layer in ("CNC", "ASSEMBLY", "OBSTACLE"):
             blocked.append({"layer": layer, "bbox": [x0, y0, x1, y1], "label": label})
+            obstacles.append({"label": label or layer, "bbox": [x0, y0, x1, y1]})
         elif layer == "WAREHOUSE":
             if (x1 - x0) * (y1 - y0) > 20000:
                 zones.append({"name": label or layer, "rect": [x0, y0, x1, y1]})
             else:
                 blocked.append({"layer": layer, "bbox": [x0, y0, x1, y1], "label": label})
-        elif layer == "CHARGE":
-            zones.append({"name": label or "充电桩", "rect": [x0, y0, x1, y1]})
+                obstacles.append({"label": label or layer, "bbox": [x0, y0, x1, y1]})
 
     waypoints = {}
     for t in texts:
@@ -109,6 +112,7 @@ def main():
     layout = {
         "grid": {"cols": cols, "rows": rows, "cell": CELL, "origin": [xs0, ys0]},
         "blocked": blocked_cells,
+        "obstacles": obstacles,
         "zones": zones,
         "waypoints": waypoints,
         "journey": [k for k in JOURNEY if k in waypoints],

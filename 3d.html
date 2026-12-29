@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>项目三 · 工艺流程 3D 展示（数字孪生车间）</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  body { overflow: hidden; }
+  #topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 5;
+    display: flex; gap: 10px; align-items: center; padding: 8px 14px;
+    background: rgba(11, 18, 32, .92); border-bottom: 1px solid var(--line); }
+  #topbar h1 { font-size: 15px; margin: 0 8px 0 0; }
+  #cv { position: fixed; inset: 0; }
+  #bottombar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 5;
+    display: flex; gap: 10px; align-items: center; padding: 8px 14px;
+    background: rgba(11, 18, 32, .92); border-top: 1px solid var(--line); }
+  #devpanel { position: fixed; right: 10px; top: 56px; bottom: 52px; width: 250px; z-index: 5;
+    overflow: auto; background: rgba(17, 26, 38, .92); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px; }
+  #devpanel .dev { margin-bottom: 8px; }
+  #hint { position: fixed; left: 14px; bottom: 56px; z-index: 5; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="topbar">
+  <h1>数字孪生车间 · 工艺流程 3D</h1>
+  <button id="btn-run" class="primary">运行</button>
+  <button id="btn-step">单步</button>
+  <label class="f">速度 <select id="speed"><option>0.5</option><option selected>1</option><option>2</option><option>4</option></select></label>
+  <button id="btn-sensor">传感器位置</button>
+  <button id="btn-cam">复位视角</button>
+  <a class="badge" href="index.html" style="text-decoration:none">← 返回控制台</a>
+  <span id="mqtt-badge" class="badge">MQTT：连接中…</span>
+</div>
+<div id="cv"></div>
+<div id="devpanel"></div>
+<div id="hint">左键旋转 · 右键平移 · 滚轮缩放 · 点击设备看状态</div>
+<div id="bottombar">
+  <span class="muted">流程：原料库取料 → CNC 加工 → 装配区合装（含紧固件/齿轮箱）→ 成品库入库 → 充电桩</span>
+  <span id="tickinfo" class="muted" style="margin-left:auto">ticks: 0</span>
+</div>
+<script src="js/three.min.js"></script>
+<script src="js/OrbitControls.js"></script>
+<script src="js/viewer3d.js"></script>
+</body>
+</html>
