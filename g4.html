@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G4 分支 demo · MQTT 主题监控 3D（消息粒子流 + 阈值编辑 + 回退开关）</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  body { overflow: hidden; }
+  #topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 5; display: flex; gap: 8px;
+    align-items: center; padding: 8px 14px; background: rgba(11,18,32,.92); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  #topbar h1 { font-size: 15px; margin: 0 8px 0 0; }
+  #cv { position: fixed; inset: 0; }
+  #panel { position: fixed; right: 10px; top: 56px; bottom: 10px; width: 320px; z-index: 5;
+    overflow: auto; background: rgba(17,26,38,.92); border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: 12.5px; }
+  #log { max-height: 180px; overflow: auto; }
+  #log div { padding: 2px 0; border-bottom: 1px dashed var(--line); }
+  .tbl input { width: 70px; }
+</style>
+</head>
+<body>
+<div id="topbar">
+  <h1>G4 · MQTT 主题监控 3D</h1>
+  <button id="sim" class="primary">启动发布仿真</button>
+  <button id="fallback">模拟 broker 断连</button>
+  <label class="f">温度阈值 °C <input id="th" type="number" value="80" style="width:60px"></label>
+  <span id="mqtt-badge" class="badge">MQTT：连接中…</span>
+  <a class="badge" href="index.html" style="text-decoration:none">← 主控制台</a>
+</div>
+<div id="cv"></div>
+<div id="panel">
+  <h2 style="font-size:14px;color:var(--blue)">主题流量</h2>
+  <div id="topics"></div>
+  <h2 style="font-size:14px;color:var(--blue)">消息日志</h2>
+  <div id="log"></div>
+  <h2 style="font-size:14px;color:var(--blue)">回退说明</h2>
+  <p class="muted">broker 断连时：发布器转本地落盘（simulation_log.json），仪表板按日志回放粒子，演示不中断。</p>
+</div>
+<script src="js/mqtt.min.js"></script>
+<script src="js/three.min.js"></script>
+<script src="js/OrbitControls.js"></script>
+<script src="js/g4_demo.js"></script>
+</body>
+</html>
