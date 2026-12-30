@@ -14,17 +14,28 @@
   #cv { position: fixed; inset: 0; }
   #panel { position: fixed; right: 10px; top: 56px; bottom: 10px; width: 320px; z-index: 5;
     overflow: auto; background: rgba(24,14,8,.92); border: 1px solid #b45309; border-radius: 10px; padding: 10px; font-size: 12.5px; }
-  #ganttbar { position: fixed; top: 52px; left: 10px; width: 46%; max-height: 42vh; overflow: auto; z-index: 5;
+  #ganttbar { position: fixed; top: 52px; left: 10px; width: 55%; max-height: 42vh; overflow: auto; z-index: 5;
     background: rgba(24,14,8,.92); border: 1px solid #b45309; border-radius: 10px; padding: 8px 12px; }
-  .gantt-row { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+  .gantt-row { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
   .gantt-row .m { width: 70px; font-size: 11px; color: #d6a35c; flex: none; }
-  .gantt-track { position: relative; flex: 1; height: 12px; background: #170d06; border: 1px solid #7c4a12; border-radius: 3px; }
-  .gantt-bar { position: absolute; top: 1px; bottom: 1px; background: #d97706; border-radius: 2px; font-size: 9px; color: #fff; overflow: hidden; }
+  .gantt-track { position: relative; flex: 1; height: 16px; background: #170d06; border: 1px solid #7c4a12; border-radius: 3px; }
+  .gantt-track.ruler { background: transparent; border: none; height: 14px; }
+  .tick { position: absolute; top: 0; font-size: 9px; color: #d6a35c; transform: translateX(-50%); }
+  .cursor { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #ffffff; }
+  .fband { position: absolute; top: 0; bottom: 0; background: rgba(248,81,73,.35); }
+  .gantt-bar { position: absolute; top: 1px; bottom: 1px; background: #d97706; border-radius: 2px;
+    font-size: 10px; color: #fff; overflow: hidden; line-height: 14px; }
   .gantt-bar.done { background: #2ea043; }
-  .gantt-bar.act { background: #fbbf24; }
+  .gantt-bar.act { background: #fbbf24; color: #170d06; font-weight: 700; }
   #steps { max-height: 200px; overflow: auto; }
   #steps div { padding: 2px 0; border-bottom: 1px dashed #7c4a12; }
   #steps .act { color: #fbbf24; }
+  #steps .sprog { height: 3px; background: #3a2410; border-radius: 2px; margin: 2px 0 4px; }
+  #steps .sprog i { display: block; height: 100%; background: #fbbf24; border-radius: 2px; }
+  #legend3 { position: fixed; right: 340px; top: 60px; z-index: 5; background: rgba(24,14,8,.88);
+    border: 1px solid #b45309; border-radius: 8px; padding: 8px 10px; font-size: 11px; color: #d6a35c;
+    display: flex; flex-direction: column; gap: 4px; }
+  #legend3 i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
 </style>
 </head>
 <body>
@@ -35,7 +46,19 @@
   <label class="f">故障机床 <select id="fdm"></select></label>
   <button id="fault" class="danger">注入故障</button>
   <label class="f">速度 <select id="speed"><option>0.5</option><option selected>1</option><option>2</option><option>4</option></select></label>
+  <button id="view-top">顶视</button>
+  <button id="view-iso">斜视</button>
+  <button id="view-front">前视</button>
+  <span id="vp-clock" class="badge">t = 0.0 h</span>
   <a class="badge" href="index.html" style="text-decoration:none">← 主控制台</a>
+</div>
+<div id="legend3">
+  <span><i style="background:#d97706"></i>工序条（橙）</span>
+  <span><i style="background:#fbbf24"></i>当前工序（黄）</span>
+  <span><i style="background:#2ea043"></i>已完成（绿）</span>
+  <span><i style="background:#f85149"></i>故障/故障窗（红）</span>
+  <span><i style="background:#22c55e"></i>状态灯球（绿=闲/黄=忙/红=故障）</span>
+  <span><i style="background:#e2e8f0"></i>人形=1.7m 比例参照</span>
 </div>
 <div id="cv"></div>
 <div id="panel">
@@ -47,7 +70,9 @@
 <div id="ganttbar"><div id="gantt"></div></div>
 <script src="js/three.min.js"></script>
 <script src="js/OrbitControls.js"></script>
-<script src="js/scene_style.js"></script>`n<script src="js/tour.js"></script>`n<script src="js/cadpopup.js"></script>
+<script src="js/scene_style.js"></script>
+<script src="js/tour.js"></script>
+<script src="js/cadpopup.js"></script>
 <script src="js/g3_demo.js"></script>
 </body>
 </html>
