@@ -22,6 +22,15 @@
   #bottombar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 5; display: flex; gap: 10px;
     align-items: center; padding: 8px 14px; background: rgba(10,20,40,.92); border-top: 1px solid #155e75; }
   .tbl { max-height: 160px; overflow: auto; }
+  #vp-title { position: fixed; top: 52px; left: 50%; transform: translateX(-50%); z-index: 5;
+    background: rgba(8,18,36,.9); border: 1px solid #155e75; border-radius: 8px; padding: 6px 16px;
+    color: #7dd3fc; font-size: 14px; font-weight: 700; }
+  #legend { position: fixed; right: 320px; top: 60px; z-index: 5; display: flex; flex-direction: column; gap: 4px;
+    background: rgba(8,18,36,.85); border: 1px solid #155e75; border-radius: 8px; padding: 8px 10px;
+    font-size: 11px; color: #9fb6cc; }
+  #legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+  #tooltip { position: fixed; z-index: 9; display: none; background: rgba(8,18,36,.95); border: 1px solid #22d3ee;
+    border-radius: 6px; padding: 4px 8px; font-size: 12px; color: #e2f4ff; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -29,8 +38,21 @@
   <h1>G2 · 数据管道 3D 透视（蓝图风）</h1>
   <button id="run" class="primary">运行 AGV</button>
   <label class="f">速度 <select id="speed"><option>0.5</option><option selected>1</option><option>2</option></select></label>
+  <button id="view-top">顶视</button>
+  <button id="view-iso">斜视</button>
+  <button id="view-front">前视</button>
   <a class="badge" href="index.html" style="text-decoration:none">← 主控制台</a>
 </div>
+<div id="vp-title">阶段 4 · waypoints/journey</div>
+<div id="legend">
+  <span><i style="background:#b91c1c"></i>blocked 体素（障碍）</span>
+  <span><i style="background:#3b82f6"></i>分区地板</span>
+  <span><i style="background:#5eead4"></i>journey 路线+箭头</span>
+  <span><i style="background:#fbbf24"></i>AGV 小车</span>
+  <span><i style="background:#94a3b8"></i>设备实体（机床/货架）</span>
+  <span><i style="background:#e2e8f0"></i>人形=1.7m 比例参照</span>
+</div>
+<div id="tooltip"></div>
 <div id="stepper">
   <button class="stg" data-s="1">1 DXF源</button>
   <button class="stg" data-s="2">2 CSV提取</button>
@@ -52,7 +74,9 @@
 </div>
 <script src="js/three.min.js"></script>
 <script src="js/OrbitControls.js"></script>
-<script src="js/scene_style.js"></script>`n<script src="js/tour.js"></script>`n<script src="js/cadpopup.js"></script>
+<script src="js/scene_style.js"></script>
+<script src="js/tour.js"></script>
+<script src="js/cadpopup.js"></script>
 <script src="js/g2_demo.js"></script>
 </body>
 </html>

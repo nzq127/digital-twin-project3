@@ -109,6 +109,30 @@ def main():
             for rr in range(max(r0, 0), min(r1, rows - 1) + 1):
                 blocked_cells.append([cc, rr])
 
+    # waypoint 若落在障碍格上，吸附到最近 free 格（保证 bfs 可达）
+    bset = set(map(tuple, blocked_cells))
+    for name, p in list(waypoints.items()):
+        c = int((p[0] - xs0) / CELL)
+        r = int((p[1] - ys0) / CELL)
+        if (c, r) not in bset:
+            continue
+        for rad in range(1, 9):
+            found = None
+            for dc in range(-rad, rad + 1):
+                for dr in range(-rad, rad + 1):
+                    if max(abs(dc), abs(dr)) != rad:
+                        continue
+                    nc, nr = c + dc, r + dr
+                    if 0 <= nc < cols and 0 <= nr < rows and (nc, nr) not in bset:
+                        found = (nc, nr)
+                        break
+                if found:
+                    break
+            if found:
+                c, r = found
+                waypoints[name] = [xs0 + (c + 0.5) * CELL, ys0 + (r + 0.5) * CELL]
+                break
+
     layout = {
         "grid": {"cols": cols, "rows": rows, "cell": CELL, "origin": [xs0, ys0]},
         "blocked": blocked_cells,
