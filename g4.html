@@ -17,6 +17,13 @@
   #log { max-height: 180px; overflow: auto; font-family: Consolas, "Courier New", monospace; }
   #log div { padding: 2px 0; border-bottom: 1px dashed #3b2f63; }
   .tbl input { width: 70px; }
+  #legend4 { position: fixed; left: 10px; top: 56px; z-index: 5; background: rgba(16,12,30,.88);
+    border: 1px solid #7c3aed; border-radius: 8px; padding: 8px 10px; font-size: 11px; color: #c4b5fd;
+    display: flex; flex-direction: column; gap: 4px; }
+  #legend4 i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+  #fb-overlay { position: fixed; top: 52px; left: 50%; transform: translateX(-50%); z-index: 6; display: none;
+    background: rgba(127,29,29,.85); border: 1px solid #f87171; border-radius: 8px; padding: 6px 16px;
+    color: #fecaca; font-size: 13px; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -25,9 +32,22 @@
   <button id="sim" class="primary">启动发布仿真</button>
   <button id="fallback">模拟 broker 断连</button>
   <label class="f">温度阈值 °C <input id="th" type="number" value="80" style="width:60px"></label>
+  <span class="muted" style="font-size:11px">超阈值→仪表板节点闪红+报警日志</span>
   <span id="mqtt-badge" class="badge">MQTT：连接中…</span>
   <a class="badge" href="index.html" style="text-decoration:none">← 主控制台</a>
 </div>
+<div id="legend4">
+  <span><i style="background:#5eead4"></i>Broker=邮局（青）</span>
+  <span><i style="background:#22c55e"></i>仪表板=订阅端（绿）</span>
+  <span><i style="background:#fbbf24"></i>装配台=订阅端（黄）</span>
+  <span><i style="background:#f59e0b"></i>MES=订单源（橙）</span>
+  <span><i style="background:#8494a8"></i>CNC=机床发布端（灰）</span>
+  <span><i style="background:#f59e0b"></i>粒子橙=order</span>
+  <span><i style="background:#5eead4"></i>粒子青=telemetry</span>
+  <span><i style="background:#f87171"></i>粒子红=temp</span>
+  <span><i style="background:#a78bfa"></i>粒子紫=cmd</span>
+</div>
+<div id="fb-overlay">本地回退中：回放 simulation_log，演示不中断</div>
 <div id="cv"></div>
 <div id="panel">
   <h2 style="font-size:14px;color:var(--blue)">主题流量</h2>
@@ -40,7 +60,9 @@
 <script src="js/mqtt.min.js"></script>
 <script src="js/three.min.js"></script>
 <script src="js/OrbitControls.js"></script>
-<script src="js/scene_style.js"></script>`n<script src="js/tour.js"></script>`n<script src="js/cadpopup.js"></script>
+<script src="js/scene_style.js"></script>
+<script src="js/tour.js"></script>
+<script src="js/cadpopup.js"></script>
 <script src="js/g4_demo.js"></script>
 </body>
 </html>
